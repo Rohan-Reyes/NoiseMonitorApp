@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer subtle acoustic ring -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,22 A32,32 0 1,1 53.99,22 Z"
+        android:strokeWidth="2.5"
+        android:strokeColor="#1E3A5F" />
+
+    <!-- Soundwave bars: Emerald -> Sky -> Amber -> Rose -->
+    <path
+        android:fillColor="#22C55E"
+        android:pathData="M31,48 L37,48 C38.1,48 39,48.9 39,50 L39,60 C39,61.1 38.1,62 37,62 L31,62 C29.9,62 29,61.1 29,60 L29,50 C29,48.9 29.9,48 31,48 Z" />
+
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M43,38 L49,38 C50.1,38 51,38.9 51,40 L51,70 C51,71.1 50.1,72 49,72 L43,72 C41.9,72 41,71.1 41,70 L41,40 C41,38.9 41.9,38 43,38 Z" />
+
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M55,31 L61,31 C62.1,31 63,31.9 63,33 L63,77 C63,78.1 62.1,79 61,79 L55,79 C53.9,79 53,78.1 53,77 L53,33 C53,31.9 53.9,31 55,31 Z" />
+
+    <path
+        android:fillColor="#EF4444"
+        android:pathData="M67,43 L73,43 C74.1,43 75,43.9 75,45 L75,65 C75,66.1 74.1,67 73,67 L67,67 C65.9,67 65,66.1 65,65 L65,45 C65,43.9 65.9,43 67,43 Z" />
+</vector>
