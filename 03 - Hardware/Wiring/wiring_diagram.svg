@@ -1,0 +1,563 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 1020" width="100%" height="100%" style="background:#0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;">
+  <defs>
+    <!-- Glow and shadow filters -->
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.4"/>
+    </filter>
+    <filter id="glow-red" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+    
+    <!-- Marker definitions for wire junctions / directions -->
+    <marker id="dot-red" markerWidth="6" markerHeight="6" refX="3" refY="3">
+      <circle cx="3" cy="3" r="2.5" fill="#ef4444" />
+    </marker>
+    <marker id="dot-amber" markerWidth="6" markerHeight="6" refX="3" refY="3">
+      <circle cx="3" cy="3" r="2.5" fill="#f59e0b" />
+    </marker>
+    <marker id="dot-cyan" markerWidth="6" markerHeight="6" refX="3" refY="3">
+      <circle cx="3" cy="3" r="2.5" fill="#06b6d4" />
+    </marker>
+    <marker id="dot-gnd" markerWidth="6" markerHeight="6" refX="3" refY="3">
+      <circle cx="3" cy="3" r="2.5" fill="#64748b" />
+    </marker>
+  </defs>
+
+  <!-- ================= GRID BACKGROUND ================= -->
+  <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+    <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e293b" stroke-width="0.8"/>
+  </pattern>
+  <rect width="1480" height="1020" fill="url(#grid)" />
+
+  <!-- ================= TITLE BLOCK & HEADER ================= -->
+  <rect x="25" y="20" width="1430" height="70" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="50" y="52" fill="#38bdf8" font-size="20" font-weight="bold" letter-spacing="1">ESP32 CLASSROOM NOISE MONITOR ("YOHOO QUIET" EDITION)</text>
+  <text x="50" y="73" fill="#94a3b8" font-size="12">COMPLETE SYSTEM HARDWARE INTERCONNECT &amp; WIRING SCHEMATIC — SPEC §2 COMPLIANT</text>
+
+  <rect x="1080" y="32" width="355" height="46" rx="6" fill="#0f172a" stroke="#475569" stroke-width="1"/>
+  <text x="1095" y="50" fill="#f8fafc" font-size="11" font-weight="bold">TARGET: ESP32 DevKit V1 (30-pin)</text>
+  <text x="1095" y="68" fill="#38bdf8" font-size="10">AUTHORS: Conclave Team • DATE: 2026-11-08</text>
+
+  <!-- ================= MASTER BUS RAILS ================= -->
+  <!-- Top 5V Rail -->
+  <rect x="50" y="105" width="1380" height="18" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="65" y="118" fill="#fca5a5" font-size="11" font-weight="bold">+5V POWER RAIL (VIN / USB 5V — DFPlayer &amp; Buzzer High Power)</text>
+  <text x="1350" y="118" fill="#ef4444" font-size="11" font-weight="bold">+5V</text>
+
+  <!-- Middle 3.3V Rail -->
+  <rect x="50" y="132" width="1380" height="18" rx="4" fill="#451a03" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="65" y="145" fill="#fcd34d" font-size="11" font-weight="bold">+3.3V POWER RAIL (ESP32 Onboard LDO — Sensor &amp; OLED Logic)</text>
+  <text x="1345" y="145" fill="#f59e0b" font-size="11" font-weight="bold">+3.3V</text>
+
+  <!-- Bottom Common GND Rail -->
+  <rect x="50" y="975" width="1380" height="22" rx="4" fill="#091e3a" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="65" y="990" fill="#bae6fd" font-size="11" font-weight="bold">COMMON SYSTEM GROUND RAIL (GND — Tied to ESP32, DFPlayer, Buzzer Emitter, LEDs, Buttons &amp; I2C)</text>
+  <text x="1350" y="990" fill="#38bdf8" font-size="11" font-weight="bold">GND</text>
+
+
+  <!-- ================= 1. ESP32 DevKit V1 (CENTER) ================= -->
+  <g transform="translate(560, 260)" filter="url(#shadow)">
+    <!-- ESP32 Board Outline -->
+    <rect x="0" y="0" width="340" height="580" rx="12" fill="#182234" stroke="#3b82f6" stroke-width="2"/>
+    <rect x="70" y="12" width="200" height="130" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+    <!-- Metal RF Shield -->
+    <rect x="95" y="25" width="150" height="100" rx="4" fill="#334155" stroke="#64748b" stroke-width="1"/>
+    <text x="125" y="65" fill="#94a3b8" font-size="12" font-weight="bold">ESP-WROOM-32</text>
+    <text x="135" y="85" fill="#64748b" font-size="10">Wi-Fi + BT SoC</text>
+    <path d="M 155 102 L 185 102 M 160 108 L 180 108 M 165 114 L 175 114" stroke="#94a3b8" stroke-width="1.5"/>
+
+    <!-- Micro-USB Jack at Bottom -->
+    <rect x="130" y="555" width="80" height="25" rx="3" fill="#64748b" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="142" y="572" fill="#0f172a" font-size="10" font-weight="bold">USB 5V IN</text>
+
+    <!-- DevKit Title -->
+    <text x="100" y="165" fill="#f8fafc" font-size="14" font-weight="bold">ESP32 DevKit V1</text>
+    <text x="120" y="180" fill="#38bdf8" font-size="10">30-PIN MODULE</text>
+
+    <!-- LEFT HEADER PINS (1 to 15) -->
+    <!-- Pin Labels Left Column -->
+    <!-- y start 200, step 24 -->
+    <!-- 1: 3V3 -->
+    <circle cx="15" cy="210" r="5" fill="#f59e0b" stroke="#fbbf24" stroke-width="1.5"/>
+    <text x="28" y="214" fill="#fbbf24" font-size="11" font-weight="bold">3V3</text>
+
+    <!-- 2: EN -->
+    <circle cx="15" cy="234" r="5" fill="#334155"/>
+    <text x="28" y="238" fill="#64748b" font-size="10">EN</text>
+
+    <!-- 3: VP / GPIO36 -->
+    <circle cx="15" cy="258" r="5" fill="#334155"/>
+    <text x="28" y="262" fill="#64748b" font-size="10">VP (GPIO36)</text>
+
+    <!-- 4: VN / GPIO39 -->
+    <circle cx="15" cy="282" r="5" fill="#334155"/>
+    <text x="28" y="286" fill="#64748b" font-size="10">VN (GPIO39)</text>
+
+    <!-- 5: D34 / GPIO34 (MIC) -->
+    <circle cx="15" cy="306" r="5" fill="#06b6d4" stroke="#22d3ee" stroke-width="1.5"/>
+    <text x="28" y="310" fill="#22d3ee" font-size="11" font-weight="bold">D34 (MIC ADC)</text>
+
+    <!-- 6: D35 / GPIO35 -->
+    <circle cx="15" cy="330" r="5" fill="#334155"/>
+    <text x="28" y="334" fill="#64748b" font-size="10">D35</text>
+
+    <!-- 7: D32 / GPIO32 (BUZZER) -->
+    <circle cx="15" cy="354" r="5" fill="#ec4899" stroke="#f472b6" stroke-width="1.5"/>
+    <text x="28" y="358" fill="#f472b6" font-size="11" font-weight="bold">D32 (BUZZER)</text>
+
+    <!-- 8: D33 / GPIO33 -->
+    <circle cx="15" cy="378" r="5" fill="#334155"/>
+    <text x="28" y="382" fill="#64748b" font-size="10">D33</text>
+
+    <!-- 9: D25 / GPIO25 (LED GREEN) -->
+    <circle cx="15" cy="402" r="5" fill="#10b981" stroke="#34d399" stroke-width="1.5"/>
+    <text x="28" y="406" fill="#34d399" font-size="11" font-weight="bold">D25 (LED GRN)</text>
+
+    <!-- 10: D26 / GPIO26 (LED ORANGE) -->
+    <circle cx="15" cy="426" r="5" fill="#f97316" stroke="#fb923c" stroke-width="1.5"/>
+    <text x="28" y="430" fill="#fb923c" font-size="11" font-weight="bold">D26 (LED ORG)</text>
+
+    <!-- 11: D27 / GPIO27 (LED RED) -->
+    <circle cx="15" cy="450" r="5" fill="#ef4444" stroke="#f87171" stroke-width="1.5"/>
+    <text x="28" y="454" fill="#f87171" font-size="11" font-weight="bold">D27 (LED RED)</text>
+
+    <!-- 12: D14 / GPIO14 (BTN DOWN) -->
+    <circle cx="15" cy="474" r="5" fill="#14b8a6" stroke="#2dd4bf" stroke-width="1.5"/>
+    <text x="28" y="478" fill="#2dd4bf" font-size="11" font-weight="bold">D14 (BTN DOWN)</text>
+
+    <!-- 13: D12 / GPIO12 -->
+    <circle cx="15" cy="498" r="5" fill="#334155"/>
+    <text x="28" y="502" fill="#64748b" font-size="10">D12 (MTDI)</text>
+
+    <!-- 14: D13 / GPIO13 (BTN UP) -->
+    <circle cx="15" cy="522" r="5" fill="#14b8a6" stroke="#2dd4bf" stroke-width="1.5"/>
+    <text x="28" y="526" fill="#2dd4bf" font-size="11" font-weight="bold">D13 (BTN UP)</text>
+
+    <!-- 15: GND -->
+    <circle cx="15" cy="546" r="5" fill="#38bdf8" stroke="#7dd3fc" stroke-width="1.5"/>
+    <text x="28" y="550" fill="#7dd3fc" font-size="11" font-weight="bold">GND</text>
+
+    <!-- RIGHT HEADER PINS (16 to 30) -->
+    <!-- 16: VIN (5V) -->
+    <circle cx="325" cy="210" r="5" fill="#ef4444" stroke="#f87171" stroke-width="1.5"/>
+    <text x="250" y="214" fill="#f87171" font-size="11" font-weight="bold">VIN (5V)</text>
+
+    <!-- 17: GND -->
+    <circle cx="325" cy="234" r="5" fill="#38bdf8" stroke="#7dd3fc" stroke-width="1.5"/>
+    <text x="282" y="238" fill="#7dd3fc" font-size="11" font-weight="bold">GND</text>
+
+    <!-- 18: D15 / GPIO15 -->
+    <circle cx="325" cy="258" r="5" fill="#334155"/>
+    <text x="288" y="262" fill="#64748b" font-size="10">D15</text>
+
+    <!-- 19: D2 / GPIO2 -->
+    <circle cx="325" cy="282" r="5" fill="#334155"/>
+    <text x="295" y="286" fill="#64748b" font-size="10">D2</text>
+
+    <!-- 20: D4 / GPIO4 (DF BUSY) -->
+    <circle cx="325" cy="306" r="5" fill="#3b82f6" stroke="#60a5fa" stroke-width="1.5"/>
+    <text x="220" y="310" fill="#60a5fa" font-size="11" font-weight="bold">D4 (DF BUSY)</text>
+
+    <!-- 21: RX2 / GPIO16 (DF TX) -->
+    <circle cx="325" cy="330" r="5" fill="#8b5cf6" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="215" y="334" fill="#a78bfa" font-size="11" font-weight="bold">RX2 (DF TX)</text>
+
+    <!-- 22: TX2 / GPIO17 (DF RX) -->
+    <circle cx="325" cy="354" r="5" fill="#a855f7" stroke="#c084fc" stroke-width="1.5"/>
+    <text x="215" y="358" fill="#c084fc" font-size="11" font-weight="bold">TX2 (DF RX)</text>
+
+    <!-- 23: D5 / GPIO5 -->
+    <circle cx="325" cy="378" r="5" fill="#334155"/>
+    <text x="295" y="382" fill="#64748b" font-size="10">D5</text>
+
+    <!-- 24: D18 / GPIO18 (BTN SEL) -->
+    <circle cx="325" cy="402" r="5" fill="#14b8a6" stroke="#2dd4bf" stroke-width="1.5"/>
+    <text x="210" y="406" fill="#2dd4bf" font-size="11" font-weight="bold">D18 (BTN SEL)</text>
+
+    <!-- 25: D19 / GPIO19 (BTN SILENCE) -->
+    <circle cx="325" cy="426" r="5" fill="#f43f5e" stroke="#fb7185" stroke-width="1.5"/>
+    <text x="180" y="430" fill="#fb7185" font-size="11" font-weight="bold">D19 (SILENCE)</text>
+
+    <!-- 26: D21 / GPIO21 (I2C SDA) -->
+    <circle cx="325" cy="450" r="5" fill="#eab308" stroke="#fde047" stroke-width="1.5"/>
+    <text x="220" y="454" fill="#fde047" font-size="11" font-weight="bold">D21 (I2C SDA)</text>
+
+    <!-- 27: RX0 / GPIO3 -->
+    <circle cx="325" cy="474" r="5" fill="#334155"/>
+    <text x="282" y="478" fill="#64748b" font-size="10">RX0</text>
+
+    <!-- 28: TX0 / GPIO1 -->
+    <circle cx="325" cy="498" r="5" fill="#334155"/>
+    <text x="282" y="502" fill="#64748b" font-size="10">TX0</text>
+
+    <!-- 29: D22 / GPIO22 (I2C SCL) -->
+    <circle cx="325" cy="522" r="5" fill="#fb923c" stroke="#fdba74" stroke-width="1.5"/>
+    <text x="220" y="526" fill="#fdba74" font-size="11" font-weight="bold">D22 (I2C SCL)</text>
+
+    <!-- 30: D23 / GPIO23 -->
+    <circle cx="325" cy="546" r="5" fill="#334155"/>
+    <text x="288" y="550" fill="#64748b" font-size="10">D23</text>
+  </g>
+
+
+  <!-- ================= 2. MAX9814 MICROPHONE MODULE (TOP LEFT) ================= -->
+  <g transform="translate(60, 200)" filter="url(#shadow)">
+    <rect x="0" y="0" width="230" height="170" rx="8" fill="#1e293b" stroke="#06b6d4" stroke-width="2"/>
+    <rect x="15" y="12" width="200" height="26" rx="4" fill="#083344"/>
+    <text x="28" y="30" fill="#22d3ee" font-size="12" font-weight="bold">MAX9814 MIC AMPLIFIER</text>
+
+    <!-- Electret capsule representation -->
+    <circle cx="65" cy="95" r="28" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+    <circle cx="65" cy="95" r="14" fill="#1e293b" stroke="#64748b" stroke-dasharray="3,3"/>
+    <text x="45" y="135" fill="#94a3b8" font-size="9">MIC CAPSULE</text>
+
+    <!-- Module Pins on Right Side -->
+    <!-- VDD -->
+    <circle cx="215" cy="60" r="5" fill="#f59e0b"/>
+    <text x="180" y="64" fill="#f59e0b" font-size="10" font-weight="bold">VDD</text>
+
+    <!-- GND -->
+    <circle cx="215" cy="85" r="5" fill="#64748b"/>
+    <text x="178" y="89" fill="#94a3b8" font-size="10" font-weight="bold">GND</text>
+
+    <!-- OUT -->
+    <circle cx="215" cy="110" r="5" fill="#06b6d4"/>
+    <text x="178" y="114" fill="#22d3ee" font-size="10" font-weight="bold">OUT</text>
+
+    <!-- GAIN (Floating) -->
+    <circle cx="215" cy="135" r="5" fill="#334155" stroke="#64748b" stroke-dasharray="2,2"/>
+    <text x="140" y="139" fill="#64748b" font-size="9">(GAIN: Float 60dB)</text>
+
+    <text x="15" y="158" fill="#38bdf8" font-size="9">Auto Gain Control (AGC) Built-in</text>
+  </g>
+
+
+  <!-- ================= 3. DFPLAYER MINI + 3W SPEAKER (TOP RIGHT) ================= -->
+  <g transform="translate(1010, 190)" filter="url(#shadow)">
+    <!-- DFPlayer Module Outline -->
+    <rect x="0" y="0" width="260" height="260" rx="8" fill="#1e293b" stroke="#8b5cf6" stroke-width="2"/>
+    <rect x="15" y="10" width="230" height="24" rx="4" fill="#2e1065"/>
+    <text x="25" y="27" fill="#c084fc" font-size="12" font-weight="bold">DFPLAYER MINI (MP3-TF-16P)</text>
+
+    <!-- MicroSD slot graphic -->
+    <rect x="75" y="42" width="110" height="40" rx="3" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/>
+    <text x="85" y="64" fill="#cbd5e1" font-size="10" font-weight="bold">FAT32 MicroSD</text>
+    <text x="85" y="76" fill="#a855f7" font-size="8">mp3/0001.mp3 ("Yohoo!")</text>
+
+    <!-- PINS LEFT SIDE (ESP32 Facing) -->
+    <!-- Pin 1: VCC (5V) -->
+    <circle cx="15" cy="100" r="5" fill="#ef4444"/>
+    <text x="28" y="104" fill="#f87171" font-size="10" font-weight="bold">1: VCC (5V)</text>
+
+    <!-- Pin 2: RX (with 1k) -->
+    <circle cx="15" cy="125" r="5" fill="#a855f7"/>
+    <text x="28" y="129" fill="#c084fc" font-size="10" font-weight="bold">2: RX (1k to D17)</text>
+
+    <!-- Pin 3: TX -->
+    <circle cx="15" cy="150" r="5" fill="#8b5cf6"/>
+    <text x="28" y="154" fill="#a78bfa" font-size="10" font-weight="bold">3: TX (to D16)</text>
+
+    <!-- Pin 7: GND -->
+    <circle cx="15" cy="175" r="5" fill="#64748b"/>
+    <text x="28" y="179" fill="#94a3b8" font-size="10" font-weight="bold">7/10: GND</text>
+
+    <!-- Pin 16: BUSY -->
+    <circle cx="15" cy="200" r="5" fill="#3b82f6"/>
+    <text x="28" y="204" fill="#60a5fa" font-size="10" font-weight="bold">16: BUSY (D4)</text>
+
+    <!-- Decoupling Cap Symbol right next to VCC/GND -->
+    <g transform="translate(18, 222)">
+      <rect x="0" y="0" width="105" height="28" rx="4" fill="#0f172a" stroke="#f59e0b" stroke-width="1"/>
+      <text x="6" y="14" fill="#fcd34d" font-size="9" font-weight="bold">C1: 470µF 16V</text>
+      <text x="6" y="24" fill="#94a3b8" font-size="8">Buffer / Antivoltage-sag</text>
+    </g>
+
+    <!-- PINS RIGHT SIDE (Speaker Outputs) -->
+    <!-- Pin 6: SPK_1 -->
+    <circle cx="245" cy="120" r="5" fill="#f59e0b"/>
+    <text x="180" y="124" fill="#fcd34d" font-size="10" font-weight="bold">SPK_1 (6)</text>
+
+    <!-- Pin 8: SPK_2 -->
+    <circle cx="245" cy="155" r="5" fill="#f59e0b"/>
+    <text x="180" y="159" fill="#fcd34d" font-size="10" font-weight="bold">SPK_2 (8)</text>
+
+    <!-- Differential Speaker Box -->
+    <g transform="translate(300, 105)">
+      <rect x="0" y="0" width="140" height="85" rx="8" fill="#182234" stroke="#f59e0b" stroke-width="1.5"/>
+      <polygon points="20,25 45,25 70,10 70,75 45,60 20,60" fill="#334155" stroke="#f59e0b" stroke-width="1.5"/>
+      <path d="M 80,30 Q 95,42 80,55 M 90,22 Q 115,42 90,63" fill="none" stroke="#fcd34d" stroke-width="2"/>
+      <text x="45" y="78" fill="#f8fafc" font-size="9" font-weight="bold">3W 4-8Ω SPEAKER</text>
+      <text x="15" y="-6" fill="#ef4444" font-size="8" font-weight="bold">DO NOT CONNECT SPK TO GND!</text>
+    </g>
+    <!-- Wire lines from SPK pins to Speaker Box -->
+    <path d="M 245 120 L 300 120" stroke="#f59e0b" stroke-width="2"/>
+    <path d="M 245 155 L 300 155" stroke="#f59e0b" stroke-width="2"/>
+  </g>
+
+
+  <!-- ================= 4. BUZZER SUBSYSTEM (MID RIGHT) ================= -->
+  <g transform="translate(1010, 485)" filter="url(#shadow)">
+    <rect x="0" y="0" width="430" height="205" rx="8" fill="#1e293b" stroke="#ec4899" stroke-width="2"/>
+    <rect x="15" y="10" width="400" height="24" rx="4" fill="#500724"/>
+    <text x="25" y="27" fill="#f472b6" font-size="12" font-weight="bold">5V ACTIVE BUZZER + 2N2222 LOW-SIDE DRIVER</text>
+
+    <!-- Transistor representation -->
+    <g transform="translate(60, 60)">
+      <circle cx="45" cy="55" r="30" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.5"/>
+      <text x="25" y="45" fill="#f8fafc" font-size="11" font-weight="bold">2N2222</text>
+      <text x="28" y="60" fill="#94a3b8" font-size="9">NPN BJT</text>
+      
+      <!-- BJT schematic lines -->
+      <line x1="5" y1="55" x2="35" y2="55" stroke="#ec4899" stroke-width="2"/> <!-- Base lead -->
+      <line x1="35" y1="35" x2="35" y2="75" stroke="#cbd5e1" stroke-width="3"/> <!-- Base bar -->
+      <line x1="35" y1="45" x2="55" y2="30" stroke="#f43f5e" stroke-width="2"/> <!-- Collector -->
+      <line x1="35" y1="65" x2="55" y2="80" stroke="#38bdf8" stroke-width="2"/> <!-- Emitter -->
+      <polygon points="50,77 56,82 46,82" fill="#38bdf8"/> <!-- Emitter arrow -->
+
+      <text x="-5" y="78" fill="#f472b6" font-size="9" font-weight="bold">Base (B)</text>
+      <text x="58" y="25" fill="#f43f5e" font-size="9" font-weight="bold">Collector (C)</text>
+      <text x="58" y="95" fill="#38bdf8" font-size="9" font-weight="bold">Emitter (E)</text>
+    </g>
+
+    <!-- 1k Base Resistor -->
+    <rect x="12" y="103" width="36" height="18" rx="2" fill="#334155" stroke="#ec4899" stroke-width="1.5"/>
+    <text x="15" y="116" fill="#fbcfe8" font-size="9" font-weight="bold">1 kΩ</text>
+    <text x="5" y="138" fill="#ec4899" font-size="9">From GPIO32</text>
+
+    <!-- Buzzer Component Graphic -->
+    <g transform="translate(240, 55)">
+      <circle cx="55" cy="55" r="38" fill="#0f172a" stroke="#ec4899" stroke-width="2"/>
+      <circle cx="55" cy="55" r="14" fill="#334155"/>
+      <text x="25" y="32" fill="#f472b6" font-size="10" font-weight="bold">ACTIVE BUZZER</text>
+      <text x="40" y="90" fill="#94a3b8" font-size="9">5V DC</text>
+
+      <!-- Flyback Diode 1N4148 in parallel -->
+      <rect x="110" y="35" width="65" height="35" rx="3" fill="#0f172a" stroke="#cbd5e1" stroke-width="1"/>
+      <line x1="125" y1="42" x2="155" y2="42" stroke="#cbd5e1" stroke-width="1.5"/>
+      <polygon points="135,36 135,48 145,42" fill="#cbd5e1"/>
+      <line x1="145" y1="36" x2="145" y2="48" stroke="#ef4444" stroke-width="2"/> <!-- Cathode band -->
+      <text x="115" y="60" fill="#94a3b8" font-size="8">1N4148 Diode</text>
+
+      <!-- Connections -->
+      <text x="10" y="55" fill="#ef4444" font-size="11" font-weight="bold">(+)</text>
+      <text x="88" y="55" fill="#f472b6" font-size="11" font-weight="bold">(−)</text>
+    </g>
+
+    <text x="20" y="190" fill="#94a3b8" font-size="9">NPN low-side switch isolates ESP32 from ~30mA inductive buzzer current.</text>
+  </g>
+
+
+  <!-- ================= 5. STATUS LED INDICATORS (BOTTOM RIGHT) ================= -->
+  <g transform="translate(1010, 725)" filter="url(#shadow)">
+    <rect x="0" y="0" width="430" height="195" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+    <rect x="15" y="10" width="400" height="24" rx="4" fill="#064e3b"/>
+    <text x="25" y="27" fill="#6ee7b7" font-size="12" font-weight="bold">NOISE THRESHOLD STATUS LEDs (3-TIER)</text>
+
+    <!-- GREEN LED -->
+    <g transform="translate(30, 50)">
+      <circle cx="30" cy="30" r="18" fill="#10b981" stroke="#34d399" stroke-width="2"/>
+      <text x="10" y="70" fill="#34d399" font-size="11" font-weight="bold">GREEN</text>
+      <text x="12" y="84" fill="#94a3b8" font-size="9">QUIET</text>
+      <rect x="12" y="98" width="36" height="16" rx="2" fill="#0f172a" stroke="#34d399"/>
+      <text x="15" y="110" fill="#6ee7b7" font-size="9">220 Ω</text>
+      <text x="-5" y="132" fill="#34d399" font-size="9">GPIO25</text>
+    </g>
+
+    <!-- ORANGE LED -->
+    <g transform="translate(170, 50)">
+      <circle cx="30" cy="30" r="18" fill="#f97316" stroke="#fb923c" stroke-width="2"/>
+      <text x="5" y="70" fill="#fb923c" font-size="11" font-weight="bold">ORANGE</text>
+      <text x="6" y="84" fill="#94a3b8" font-size="9">MODERATE</text>
+      <rect x="12" y="98" width="36" height="16" rx="2" fill="#0f172a" stroke="#fb923c"/>
+      <text x="15" y="110" fill="#fed7aa" font-size="9">220 Ω</text>
+      <text x="-5" y="132" fill="#fb923c" font-size="9">GPIO26</text>
+    </g>
+
+    <!-- RED LED -->
+    <g transform="translate(310, 50)">
+      <circle cx="30" cy="30" r="18" fill="#ef4444" stroke="#f87171" stroke-width="2" filter="url(#glow-red)"/>
+      <text x="16" y="70" fill="#f87171" font-size="11" font-weight="bold">RED</text>
+      <text x="5" y="84" fill="#94a3b8" font-size="9">LOUD (ALERT)</text>
+      <rect x="12" y="98" width="36" height="16" rx="2" fill="#0f172a" stroke="#f87171"/>
+      <text x="15" y="110" fill="#fca5a5" font-size="9">220 Ω</text>
+      <text x="-5" y="132" fill="#f87171" font-size="9">GPIO27</text>
+    </g>
+
+    <text x="25" y="180" fill="#94a3b8" font-size="9">All cathodes tied to common GND rail. Red LED flashes during threshold violation.</text>
+  </g>
+
+
+  <!-- ================= 6. OLED DISPLAY MODULE (BOTTOM CENTER-LEFT) ================= -->
+  <g transform="translate(60, 400)" filter="url(#shadow)">
+    <rect x="0" y="0" width="230" height="200" rx="8" fill="#1e293b" stroke="#eab308" stroke-width="2"/>
+    <rect x="15" y="10" width="200" height="24" rx="4" fill="#422006"/>
+    <text x="25" y="27" fill="#fde047" font-size="12" font-weight="bold">0.96" I2C OLED (SSD1306)</text>
+
+    <!-- OLED Screen Graphic -->
+    <rect x="25" y="42" width="180" height="85" rx="3" fill="#000000" stroke="#334155" stroke-width="1.5"/>
+    <text x="40" y="65" fill="#38bdf8" font-size="14" font-weight="bold">64.5 ≈dB</text>
+    <text x="120" y="65" fill="#34d399" font-size="11" font-weight="bold">[QUIET]</text>
+    <line x1="35" y1="73" x2="195" y2="73" stroke="#334155" stroke-width="1"/>
+    <text x="40" y="90" fill="#fb923c" font-size="9">Lim: ORG 60 | RED 75</text>
+    <text x="40" y="105" fill="#94a3b8" font-size="8">Mode: Lecture (NVS Saved)</text>
+    <text x="40" y="118" fill="#38bdf8" font-size="8">AP: NoiseMonitor (192.168.4.1)</text>
+
+    <!-- 4-Pin Header at Bottom -->
+    <!-- GND -->
+    <circle cx="45" cy="155" r="5" fill="#64748b"/>
+    <text x="35" y="172" fill="#94a3b8" font-size="9" font-weight="bold">GND</text>
+
+    <!-- VCC (3V3) -->
+    <circle cx="90" cy="155" r="5" fill="#f59e0b"/>
+    <text x="80" y="172" fill="#f59e0b" font-size="9" font-weight="bold">VCC</text>
+
+    <!-- SCL -->
+    <circle cx="135" cy="155" r="5" fill="#fb923c"/>
+    <text x="125" y="172" fill="#fdba74" font-size="9" font-weight="bold">SCL</text>
+
+    <!-- SDA -->
+    <circle cx="180" cy="155" r="5" fill="#eab308"/>
+    <text x="170" y="172" fill="#fde047" font-size="9" font-weight="bold">SDA</text>
+
+    <text x="25" y="190" fill="#94a3b8" font-size="8">I2C Address: 0x3C • Powered via 3.3V Rail</text>
+  </g>
+
+
+  <!-- ================= 7. PUSH BUTTON ACCESSIBILITY CONTROLS (BOTTOM LEFT) ================= -->
+  <g transform="translate(60, 630)" filter="url(#shadow)">
+    <rect x="0" y="0" width="450" height="290" rx="8" fill="#1e293b" stroke="#14b8a6" stroke-width="2"/>
+    <rect x="15" y="10" width="420" height="24" rx="4" fill="#134e4a"/>
+    <text x="25" y="27" fill="#5eead4" font-size="12" font-weight="bold">HARDWARE MENU &amp; ACCESSIBILITY BUTTON CONTROLS</text>
+
+    <!-- SW1: UP -->
+    <g transform="translate(25, 45)">
+      <rect x="0" y="0" width="85" height="85" rx="6" fill="#0f172a" stroke="#2dd4bf" stroke-width="1.5"/>
+      <circle cx="42" cy="38" r="20" fill="#1e293b" stroke="#2dd4bf" stroke-width="2"/>
+      <path d="M 42 26 L 33 38 L 51 38 Z" fill="#2dd4bf"/>
+      <text x="18" y="74" fill="#2dd4bf" font-size="10" font-weight="bold">UP (SW1)</text>
+      <text x="10" y="98" fill="#94a3b8" font-size="9">GPIO13 → GND</text>
+    </g>
+
+    <!-- SW2: DOWN -->
+    <g transform="translate(130, 45)">
+      <rect x="0" y="0" width="85" height="85" rx="6" fill="#0f172a" stroke="#2dd4bf" stroke-width="1.5"/>
+      <circle cx="42" cy="38" r="20" fill="#1e293b" stroke="#2dd4bf" stroke-width="2"/>
+      <path d="M 42 46 L 33 34 L 51 34 Z" fill="#2dd4bf"/>
+      <text x="10" y="74" fill="#2dd4bf" font-size="10" font-weight="bold">DOWN (SW2)</text>
+      <text x="10" y="98" fill="#94a3b8" font-size="9">GPIO14 → GND</text>
+    </g>
+
+    <!-- SW3: SELECT -->
+    <g transform="translate(235, 45)">
+      <rect x="0" y="0" width="85" height="85" rx="6" fill="#0f172a" stroke="#2dd4bf" stroke-width="1.5"/>
+      <circle cx="42" cy="38" r="20" fill="#1e293b" stroke="#2dd4bf" stroke-width="2"/>
+      <circle cx="42" cy="38" r="7" fill="#2dd4bf"/>
+      <text x="8" y="74" fill="#2dd4bf" font-size="10" font-weight="bold">SELECT (SW3)</text>
+      <text x="10" y="98" fill="#94a3b8" font-size="9">GPIO18 → GND</text>
+    </g>
+
+    <!-- SW4: SILENCE / RESET (LARGE ACCESSIBILITY BUTTON) -->
+    <g transform="translate(335, 45)">
+      <rect x="0" y="0" width="95" height="85" rx="6" fill="#0f172a" stroke="#f43f5e" stroke-width="2"/>
+      <circle cx="47" cy="38" r="24" fill="#881337" stroke="#f43f5e" stroke-width="2.5"/>
+      <text x="24" y="42" fill="#fff" font-size="9" font-weight="bold">RESET</text>
+      <text x="12" y="74" fill="#fb7185" font-size="10" font-weight="bold">SILENCE (SW4)</text>
+      <text x="10" y="98" fill="#94a3b8" font-size="9">GPIO19 → GND</text>
+    </g>
+
+    <rect x="20" y="160" width="410" height="110" rx="4" fill="#042f2e" stroke="#115e59"/>
+    <text x="30" y="180" fill="#5eead4" font-size="11" font-weight="bold">ACCESSIBILITY &amp; CONFIGURATION DESIGN:</text>
+    <text x="30" y="198" fill="#ccfbf1" font-size="10">• All pushbuttons utilize ESP32 internal INPUT_PULLUP (Active LOW).</text>
+    <text x="30" y="214" fill="#ccfbf1" font-size="10">• Pressing SELECT cycles Orange Limit → Red Limit → Volume → Presets.</text>
+    <text x="30" y="230" fill="#ccfbf1" font-size="10">• UP / DOWN adjust limits in 1 dB steps; values are stored in non-volatile NVS.</text>
+    <text x="30" y="246" fill="#fb7185" font-size="10">• Large SILENCE button provides instant one-touch alarm muting for teachers.</text>
+    <text x="30" y="262" fill="#cbd5e1" font-size="10">• Presets: Lecture (55/70 dB), Group Work (65/80 dB), Exam (45/60 dB).</text>
+  </g>
+
+
+  <!-- ================= MASTER ROUTING WIRES (COLOR CODED) ================= -->
+
+  <!-- 1. POWER WIRES (5V RAIL) -->
+  <!-- 5V Rail to ESP32 VIN -->
+  <path d="M 885 210 L 920 210 L 920 123 L 885 123" fill="none" stroke="#ef4444" stroke-width="2.5" marker-start="url(#dot-red)"/>
+  <!-- 5V Rail to DFPlayer VCC -->
+  <path d="M 1025 290 L 990 290 L 990 123 L 1025 123" fill="none" stroke="#ef4444" stroke-width="2.5" marker-start="url(#dot-red)"/>
+  <!-- 5V Rail to Buzzer (+) -->
+  <path d="M 1250 540 L 1220 540 L 1220 123" fill="none" stroke="#ef4444" stroke-width="2.5" marker-start="url(#dot-red)"/>
+
+  <!-- 2. POWER WIRES (3.3V RAIL) -->
+  <!-- ESP32 3V3 Pin to 3.3V Rail -->
+  <path d="M 575 470 L 530 470 L 530 150 L 575 150" fill="none" stroke="#f59e0b" stroke-width="2" marker-start="url(#dot-amber)"/>
+  <!-- 3.3V Rail to MAX9814 VDD -->
+  <path d="M 275 260 L 320 260 L 320 150" fill="none" stroke="#f59e0b" stroke-width="2" marker-start="url(#dot-amber)"/>
+  <!-- 3.3V Rail to OLED VCC -->
+  <path d="M 150 555 L 150 380 L 335 380 L 335 150" fill="none" stroke="#f59e0b" stroke-width="2" marker-start="url(#dot-amber)"/>
+
+  <!-- 3. SENSOR SIGNAL: MAX9814 OUT to ESP32 GPIO34 -->
+  <path d="M 275 310 L 480 310 L 480 566 L 575 566" fill="none" stroke="#06b6d4" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="350" y="295" width="105" height="18" rx="3" fill="#083344" stroke="#06b6d4"/>
+  <text x="355" y="308" fill="#22d3ee" font-size="9" font-weight="bold">MIC ANALOG OUT</text>
+
+  <!-- 4. BUZZER CONTROL: ESP32 GPIO32 to 1k Base Resistor -->
+  <path d="M 575 614 L 510 614 L 510 600 L 980 600 L 980 595 L 1022 595" fill="none" stroke="#ec4899" stroke-width="2"/>
+  <rect x="680" y="590" width="130" height="18" rx="3" fill="#500724" stroke="#ec4899"/>
+  <text x="685" y="603" fill="#f472b6" font-size="9" font-weight="bold">GPIO32 BUZZER TRIG</text>
+
+  <!-- 5. DFPLAYER UART & BUSY SIGNALS -->
+  <!-- GPIO17 (TX2) via 1k to DFPlayer RX -->
+  <path d="M 885 614 L 950 614 L 950 315 L 1025 315" fill="none" stroke="#a855f7" stroke-width="2"/>
+  <rect x="910" y="440" width="70" height="18" rx="3" fill="#2e1065" stroke="#a855f7"/>
+  <text x="915" y="453" fill="#c084fc" font-size="9" font-weight="bold">TX2 → RX</text>
+
+  <!-- DFPlayer TX to ESP32 GPIO16 (RX2) -->
+  <path d="M 1025 340 L 960 340 L 960 590 L 885 590" fill="none" stroke="#8b5cf6" stroke-width="2"/>
+
+  <!-- DFPlayer BUSY to ESP32 GPIO4 -->
+  <path d="M 1025 390 L 970 390 L 970 566 L 885 566" fill="none" stroke="#3b82f6" stroke-width="2"/>
+
+  <!-- 6. I2C OLED BUS -->
+  <!-- GPIO21 (SDA) to OLED SDA -->
+  <path d="M 885 710 L 940 710 L 940 730 L 525 730 L 525 580 L 240 580 L 240 555" fill="none" stroke="#eab308" stroke-width="2"/>
+  <rect x="360" y="570" width="80" height="18" rx="3" fill="#422006" stroke="#eab308"/>
+  <text x="365" y="583" fill="#fde047" font-size="9" font-weight="bold">I2C SDA (D21)</text>
+
+  <!-- GPIO22 (SCL) to OLED SCL -->
+  <path d="M 885 782 L 950 782 L 950 745 L 535 745 L 535 595 L 195 595 L 195 555" fill="none" stroke="#fb923c" stroke-width="2"/>
+  <rect x="360" y="595" width="80" height="18" rx="3" fill="#431407" stroke="#fb923c"/>
+  <text x="365" y="608" fill="#fdba74" font-size="9" font-weight="bold">I2C SCL (D22)</text>
+
+  <!-- 7. STATUS LED WIRES -->
+  <!-- GPIO25 to Green LED -->
+  <path d="M 575 662 L 545 662 L 545 800 L 1030 800 L 1030 835 L 1042 835" fill="none" stroke="#10b981" stroke-width="2"/>
+  <!-- GPIO26 to Orange LED -->
+  <path d="M 575 686 L 555 686 L 555 815 L 1170 815 L 1170 835 L 1182 835" fill="none" stroke="#f97316" stroke-width="2"/>
+  <!-- GPIO27 to Red LED -->
+  <path d="M 575 710 L 565 710 L 565 830 L 1310 830 L 1310 835 L 1322 835" fill="none" stroke="#ef4444" stroke-width="2"/>
+
+  <!-- 8. BUTTON WIRES TO ESP32 -->
+  <!-- UP: GPIO13 to SW1 -->
+  <path d="M 575 782 L 490 782 L 490 700 L 145 700" fill="none" stroke="#14b8a6" stroke-width="1.8"/>
+  <!-- DOWN: GPIO14 to SW2 -->
+  <path d="M 575 734 L 500 734 L 500 715 L 250 715" fill="none" stroke="#14b8a6" stroke-width="1.8"/>
+  <!-- SELECT: GPIO18 to SW3 -->
+  <path d="M 885 662 L 910 662 L 910 680 L 550 680 L 550 730 L 355 730" fill="none" stroke="#14b8a6" stroke-width="1.8"/>
+  <!-- SILENCE: GPIO19 to SW4 -->
+  <path d="M 885 686 L 900 686 L 900 695 L 560 695 L 560 745 L 455 745" fill="none" stroke="#f43f5e" stroke-width="2"/>
+
+  <!-- 9. COMMON GROUND WIRES (TO BOTTOM GND RAIL) -->
+  <path d="M 575 806 L 520 806 L 520 975" fill="none" stroke="#38bdf8" stroke-width="2" marker-start="url(#dot-gnd)"/>
+  <path d="M 885 494 L 930 494 L 930 975" fill="none" stroke="#38bdf8" stroke-width="2" marker-start="url(#dot-gnd)"/>
+  <path d="M 275 285 L 305 285 L 305 975" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+  <path d="M 105 555 L 105 975" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+  <path d="M 1025 365 L 1000 365 L 1000 975" fill="none" stroke="#38bdf8" stroke-width="2"/>
+  <path d="M 1115 625 L 1115 975" fill="none" stroke="#38bdf8" stroke-width="2"/>
+  <path d="M 1070 910 L 1070 975" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+  <path d="M 1210 910 L 1210 975" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+  <path d="M 1350 910 L 1350 975" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+  <path d="M 75 715 L 75 975" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+  <path d="M 180 715 L 180 975" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+  <path d="M 285 715 L 285 975" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+  <path d="M 390 715 L 390 975" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+
+</svg>

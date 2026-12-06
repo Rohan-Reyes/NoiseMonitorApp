@@ -2,8 +2,18 @@
 
 Native Kotlin + Jetpack Compose (Material 3) Android companion app for the **ESP32 Classroom Noise Monitor — Yohoo Quiet Edition**.
 
+## Project Files
+
+| Folder | Contents |
+|---|---|
+| [`01 - Project Overview`](<01 - Project Overview>) | [Methodology & materials (Word)](<01 - Project Overview/YohooQuiet_Methodology_and_BOM.docx>), [design specification](<01 - Project Overview/SPEC.md>) |
+| [`02 - Firmware`](<02 - Firmware>) | ESP32 Arduino code ([`NoiseMonitor.ino`](<02 - Firmware/NoiseMonitor/NoiseMonitor.ino>)) and [setup / flashing guide](<02 - Firmware/README.md>) |
+| [`03 - Hardware`](<03 - Hardware>) | [Materials list (PCB build)](<03 - Hardware/Parts List/Materials_List_PCB.csv>), [wiring diagram](<03 - Hardware/Wiring/wiring_diagram.svg>) and [assembly guide](<03 - Hardware/Wiring/WIRING.md>), KiCad PCB, [schematic PDF](<03 - Hardware/PCB/docs/NoiseMonitor_Schematic.pdf>), [Gerbers for PCB ordering](<03 - Hardware/PCB/production/NoiseMonitor_Gerbers.zip>) |
+| [`04 - Audio`](<04 - Audio>) | "Yohoo, Quiet!" voice prompt (placeholder; see firmware guide for MP3/SD setup) |
+| `app/` | Android companion app source (Kotlin / Jetpack Compose) |
+
 ## Quick Install
-- **Prebuilt Debug APK:** `NoiseMonitorApp-debug.apk` (in this folder)
+- **Prebuilt APK:** [Release v1.0.0](https://github.com/Rohan-Reyes/NoiseMonitorApp/releases/tag/v1.0.0)
 - **Minimum Android:** Android 7.0 (API 24) · **Target SDK:** 36
 - **Package ID:** `com.project02.noisemonitor`
 
@@ -28,7 +38,6 @@ Native Kotlin + Jetpack Compose (Material 3) Android companion app for the **ESP
 
 ## Building from Source
 ```powershell
-cd NoiseMonitorApp
 .\gradlew.bat testDebugUnitTest assembleDebug
 ```
-The compiled debug APK is generated at `NoiseMonitorApp\app\build\outputs\apk\debug\app-debug.apk`.
+Run from the repository root. The compiled debug APK is generated at `app\build\outputs\apk\debug\app-debug.apk`.

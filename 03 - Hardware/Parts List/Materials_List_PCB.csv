@@ -1,0 +1,32 @@
+﻿Group,Item,Specification,Qty,Designator,Purpose,Est. Low (PHP),Est. High (PHP)
+A. Core electronics (needed for prototype and final build),ESP32 development board,"ESP32 DevKit V1, 30-pin, ESP-WROOM-32",1,U1,"Main controller: reads the mic, runs the alert logic, hosts the Wi-Fi page for the app",180,250
+A. Core electronics (needed for prototype and final build),Microphone amplifier module,MAX9814 electret mic with auto gain control,1,U2,Sound sensor; gives an analog signal so the ESP32 can estimate dB (replaces LM393),95,150
+A. Core electronics (needed for prototype and final build),MP3 voice module,DFPlayer Mini (YX5200 / MH-ET LIVE),1,U3,"Plays the ""Yohoo, Quiet!"" voice warning from the microSD card",75,120
+A. Core electronics (needed for prototype and final build),MicroSD card,"8–16 GB microSDHC, Class 10, FAT32",1,SD1,Stores mp3/0001.mp3 (voice warning),120,180
+A. Core electronics (needed for prototype and final build),Speaker,"3 W, 4–8 Ω, 40 mm",1,SPK1,Outputs the voice warning,45,85
+A. Core electronics (needed for prototype and final build),OLED display,"0.96"" 128×64 I2C, SSD1306, address 0x3C",1,DISP1,"Shows ≈dB, level and limits on the device",90,145
+A. Core electronics (needed for prototype and final build),Active buzzer,"5 V active (built-in oscillator), ~85 dB @ 10 cm",1,BZ1,Final audible alarm if noise continues after the voice,12,25
+A. Core electronics (needed for prototype and final build),NPN transistor,2N2222 / PN2222 (TO-92),1,Q1,Switches the buzzer so the ESP32 pin is not overloaded,3,8
+A. Core electronics (needed for prototype and final build),Diode,1N4148,1,D1,Protects the transistor from buzzer voltage spikes,2,5
+A. Core electronics (needed for prototype and final build),"LEDs (green, orange, red)",5 mm diffused,3,LED1–LED3,Quiet / Moderate / Loud level lights,6,12
+A. Core electronics (needed for prototype and final build),Resistor 220 Ω,1/4 W,3,R1–R3,LED current limiting,3,6
+A. Core electronics (needed for prototype and final build),Resistor 1 kΩ,1/4 W,2,"R4, R5",Transistor base; DFPlayer RX line,2,4
+A. Core electronics (needed for prototype and final build),Resistor 10 kΩ,1/4 W,1,R6,Pull-up for the Voice Test button (GPIO35),1,2
+A. Core electronics (needed for prototype and final build),Electrolytic capacitor,470 µF 16 V,1,C1,Steadies DFPlayer power during playback,4,10
+A. Core electronics (needed for prototype and final build),Tactile buttons 6×6 mm,4-pin momentary,6,"SW1–3, SW5–7","Up, Down, Menu, Pause, Mode, Voice Test",18,36
+A. Core electronics (needed for prototype and final build),Tactile button 12×12 mm,with red cap,1,SW4,Large Silence / Reset button,15,30
+A. Core electronics (needed for prototype and final build),Screw terminal,"2-pin, 5.08 mm",1,J1,Speaker connection,8,15
+B. PCB build (battery powered),Printed circuit board,"115 × 90 mm 2-layer, from production/NoiseMonitor_Gerbers.zip (min. order 5 pcs + shipping)",1,PCB,Permanent board for all parts,500,1200
+B. PCB build (battery powered),Female header strips,"2.54 mm, 1×40 (cut to size)",2,—,Sockets so modules can be removed/replaced,40,80
+B. PCB build (battery powered),DC barrel jack,"5.5 × 2.1 mm, PCB mount",1,J2,Charging input,10,20
+B. PCB build (battery powered),2S Li-ion charger module,"TP5100 (8.4 V, set for 2S)",1,U4,Charges the battery pack from 9–12 V,60,120
+B. PCB build (battery powered),Battery holder,2 × 18650 holder (series),1,BT1,Holds the battery cells,25,50
+B. PCB build (battery powered),Li-ion cells,"18650, genuine brand, protected type preferred",2,—,Battery power so the device can run without a wall outlet,300,600
+B. PCB build (battery powered),5 V buck converter,Mini560 5 V step-down,1,U6,Converts battery voltage to 5 V,80,150
+B. PCB build (battery powered),Battery monitor (optional),INA219 I2C module,1,U5,Battery voltage/current sensing (firmware does not read it yet),80,150
+B. PCB build (battery powered),Charging adapter,"12 V 2 A DC, 5.5 × 2.1 mm plug",1,—,Charges the battery pack,120,200
+B. PCB build (battery powered),PCB standoffs + screws,M3 × 10 mm brass/nylon standoffs with screws,4,—,Raises the bare PCB off the table/wall (no enclosure),40,80
+
+Subtotal A. Core electronics,,,,,,679,1083
+Subtotal B. PCB build,,,,,,1255,2650
+TOTAL materials (A + B),,,,,,1934,3733
