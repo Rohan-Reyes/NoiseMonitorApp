@@ -4,17 +4,10 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,17 +15,17 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -40,31 +33,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeOff
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Campaign
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.Save
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -81,25 +57,34 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.project02.noisemonitor.data.BatteryState
 import com.project02.noisemonitor.data.DeviceStatus
 import com.project02.noisemonitor.data.NoiseMonitorApi
 import com.project02.noisemonitor.data.NoisePreset
+import com.project02.noisemonitor.data.SessionStats
 import com.project02.noisemonitor.ui.theme.MonitorColors
 import java.util.Locale
 import kotlin.math.roundToInt
+
+private val CardShape = RoundedCornerShape(16.dp)
+private val ButtonShape = RoundedCornerShape(14.dp)
 
 @Composable
 fun NoiseMonitorScreen(viewModel: NoiseMonitorViewModel) {
@@ -109,1092 +94,667 @@ fun NoiseMonitorScreen(viewModel: NoiseMonitorViewModel) {
     var showConnectionDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.snackbarMessage) {
-        val msg = state.snackbarMessage
-        if (msg != null) {
-            snackbarHostState.showSnackbar(msg)
+        state.snackbarMessage?.let {
+            snackbarHostState.showSnackbar(it)
             viewModel.clearSnackbar()
         }
     }
 
-    val openWifiSettings = {
+    val openWifiSettings: () -> Unit = {
         runCatching {
-            context.startActivity(
-                Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
+            context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
-        Unit
     }
+    val connected = state.connectionState == ConnectionState.CONNECTED
+    val status = state.status
 
     Scaffold(
-        containerColor = MonitorColors.Canvas,
+        containerColor = MonitorColors.Paper,
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 16.dp)
+                .padding(top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            HeaderBar(
+            TopBar(
                 connectionState = state.connectionState,
-                baseUrl = state.baseUrl,
-                onOpenConnectionDialog = { showConnectionDialog = true },
-                onOpenWifiSettings = openWifiSettings
+                onConnection = { showConnectionDialog = true },
+                onWifi = openWifiSettings
             )
 
-            AnimatedVisibility(
-                visible = state.status?.voiceFault == true,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                VoiceFaultBanner()
-            }
+            Hero(status = status, connectionState = state.connectionState)
 
-            AnimatedVisibility(
-                visible = state.connectionState == ConnectionState.OFFLINE,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                OfflineGuidanceCard(
-                    baseUrl = state.baseUrl,
-                    errorMessage = state.errorMessage,
-                    onOpenWifiSettings = openWifiSettings,
-                    onRetry = viewModel::retryNow,
-                    onEditIp = { showConnectionDialog = true }
-                )
-            }
-
-            LiveMeterCard(
-                status = state.status,
-                connectionState = state.connectionState,
-                orangeLimit = state.status?.orange ?: state.draftOrange,
-                redLimit = state.status?.red ?: state.draftRed
-            )
-
-            QuickControlBar(
-                isConnected = state.connectionState == ConnectionState.CONNECTED,
-                isPaused = state.status?.paused == true,
-                isSending = state.isSendingAction,
-                onSilence = viewModel::silence,
-                onTogglePause = viewModel::togglePause,
-                onTestVoice = viewModel::testVoice
-            )
-
-            ModePresetsCard(
-                selectedPresetIndex = state.draftPresetIndex,
-                enabled = state.connectionState == ConnectionState.CONNECTED && !state.isSendingAction,
-                onSelectPreset = viewModel::selectPreset
-            )
-
-            SettingsCard(
+            Notices(
                 state = state,
-                onOrangeChange = viewModel::updateDraftOrange,
-                onRedChange = viewModel::updateDraftRed,
-                onVolumeChange = viewModel::updateDraftVolume,
-                onCalChange = viewModel::updateDraftCal,
-                onCalStep = viewModel::stepDraftCal,
-                onApplyAndSave = viewModel::applyAndSaveSettings,
-                onDiscard = viewModel::discardDraftChanges
+                onWifi = openWifiSettings,
+                onRetry = viewModel::retryNow,
+                onAddress = { showConnectionDialog = true }
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            ActionRow(
+                enabled = connected && !state.isSendingAction,
+                paused = status?.paused == true,
+                onSilence = viewModel::silence,
+                onPause = viewModel::togglePause,
+                onTest = viewModel::testVoice
+            )
+
+            ModeCard(
+                selected = state.draftPresetIndex,
+                enabled = connected && !state.isSendingAction,
+                onSelect = viewModel::selectPreset
+            )
+
+            LimitsCard(
+                state = state,
+                enabled = connected,
+                onOrange = viewModel::updateDraftOrange,
+                onRed = viewModel::updateDraftRed,
+                onVolume = viewModel::updateDraftVolume,
+                onCalStep = viewModel::stepDraftCal,
+                onCal = viewModel::updateDraftCal,
+                onSave = viewModel::applyAndSaveSettings,
+                onUndo = viewModel::discardDraftChanges
+            )
+
+            SessionCard(
+                status = status,
+                enabled = connected && !state.isSendingAction,
+                onReset = viewModel::resetStats
+            )
+
+            Text(
+                text = buildString {
+                    append("Device address ")
+                    append(state.baseUrl.removePrefix("http://"))
+                    status?.firmware?.let { append(" · firmware ").append(it) }
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MonitorColors.Soft,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showConnectionDialog = true }
+                    .padding(vertical = 8.dp),
+                textAlign = TextAlign.Center
+            )
         }
     }
 
     if (showConnectionDialog) {
-        DeviceConnectionDialog(
-            currentUrl = state.baseUrl,
+        AddressDialog(
+            current = state.baseUrl,
             onDismiss = { showConnectionDialog = false },
-            onSaveUrl = { newUrl ->
-                viewModel.updateBaseUrl(newUrl)
+            onSave = {
+                viewModel.updateBaseUrl(it)
                 showConnectionDialog = false
-            },
-            onOpenWifiSettings = {
-                showConnectionDialog = false
-                openWifiSettings()
             }
         )
     }
 }
 
-@Composable
-private fun HeaderBar(
-    connectionState: ConnectionState,
-    baseUrl: String,
-    onOpenConnectionDialog: () -> Unit,
-    onOpenWifiSettings: () -> Unit
-) {
-    val dotColor by animateColorAsState(
-        targetValue = when (connectionState) {
-            ConnectionState.CONNECTED -> MonitorColors.QuietGreen
-            ConnectionState.CONNECTING -> MonitorColors.ModerateAmber
-            ConnectionState.OFFLINE -> MonitorColors.LoudRed
-        },
-        label = "connectionDot"
-    )
-    val pillLabel = when (connectionState) {
-        ConnectionState.CONNECTED -> "Connected"
-        ConnectionState.CONNECTING -> "Connecting…"
-        ConnectionState.OFFLINE -> "Offline"
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Rounded.GraphicEq,
-                    contentDescription = null,
-                    tint = MonitorColors.AccentSky,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Noise Monitor",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MonitorColors.TextPrimary
-                )
-            }
-            Text(
-                text = "Yohoo Quiet Edition · ${baseUrl.removePrefix("http://")}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MonitorColors.TextSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = MonitorColors.SurfaceElevated,
-                border = BorderStroke(1.dp, dotColor.copy(alpha = 0.45f)),
-                modifier = Modifier.clickable(onClick = onOpenConnectionDialog)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(dotColor)
-                    )
-                    Text(
-                        text = pillLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MonitorColors.TextPrimary
-                    )
-                    Icon(
-                        imageVector = Icons.Rounded.Edit,
-                        contentDescription = "Edit device IP",
-                        tint = MonitorColors.TextSecondary,
-                        modifier = Modifier.size(13.dp)
-                    )
-                }
-            }
-
-            FilledTonalIconButton(
-                onClick = onOpenWifiSettings,
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MonitorColors.SurfaceElevated,
-                    contentColor = MonitorColors.AccentSky
-                ),
-                modifier = Modifier.size(38.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Wifi,
-                    contentDescription = "Open Android Wi-Fi Settings",
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
-    }
-}
+// ---------------------------------------------------------------- header + hero
 
 @Composable
-private fun VoiceFaultBanner() {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = Color(0xFF3F1D0D),
-        border = BorderStroke(1.dp, MonitorColors.ModerateAmber.copy(alpha = 0.7f))
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.WarningAmber,
-                contentDescription = null,
-                tint = MonitorColors.ModerateAmber,
-                modifier = Modifier.size(28.dp)
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Voice / SD Card Fault Detected",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color(0xFFFEF3C7)
-                )
-                Text(
-                    text = "DFPlayer Mini reported an audio or microSD error. Check speaker wiring and SD card tracks (0001.mp3).",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFFFDE68A)
-                )
-            }
+private fun TopBar(connectionState: ConnectionState, onConnection: () -> Unit, onWifi: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f)) {
+            Text("YOHOO QUIET!", style = MaterialTheme.typography.labelMedium, color = MonitorColors.Soft)
+            Text("Noise monitor", style = MaterialTheme.typography.headlineSmall, color = MonitorColors.Ink)
         }
-    }
-}
-
-@Composable
-private fun OfflineGuidanceCard(
-    baseUrl: String,
-    errorMessage: String?,
-    onOpenWifiSettings: () -> Unit,
-    onRetry: () -> Unit,
-    onEditIp: () -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = Color(0xFF281218),
-        border = BorderStroke(1.dp, MonitorColors.LoudRed.copy(alpha = 0.55f))
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        val (dot, label) = when (connectionState) {
+            ConnectionState.CONNECTED -> MonitorColors.Quiet to "Connected"
+            ConnectionState.CONNECTING -> MonitorColors.Moderate to "Connecting"
+            ConnectionState.OFFLINE -> MonitorColors.Loud to "Offline"
+        }
+        Surface(
+            shape = CircleShape,
+            color = MonitorColors.Card,
+            border = BorderStroke(1.dp, MonitorColors.Line),
+            modifier = Modifier
+                .clickable(onClickLabel = "Change device address", onClick = onConnection)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Wifi,
-                    contentDescription = null,
-                    tint = MonitorColors.LoudRed
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Cannot reach Noise Monitor",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color(0xFFFEE2E2)
-                    )
-                    Text(
-                        text = "Join Wi-Fi \"NoiseMonitor\" (pass: quiet1234) or verify IP ($baseUrl).",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFFFECACA)
-                    )
-                    if (!errorMessage.isNullOrBlank()) {
-                        Text(
-                            text = errorMessage,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = Color(0xFFFCA5A5),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
+                Box(Modifier.size(8.dp).background(dot, CircleShape))
+                Spacer(Modifier.width(8.dp))
+                Text(label, style = MaterialTheme.typography.labelLarge, color = MonitorColors.Ink)
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = onOpenWifiSettings,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MonitorColors.ActionVoice,
-                        contentColor = Color.White
-                    ),
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-                ) {
-                    Icon(Icons.Rounded.Wifi, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Wi-Fi Settings", maxLines = 1)
-                }
-
-                OutlinedButton(
-                    onClick = onEditIp,
-                    border = BorderStroke(1.dp, MonitorColors.BorderSubtle),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-                ) {
-                    Text("IP", color = MonitorColors.TextPrimary)
-                }
-
-                OutlinedButton(
-                    onClick = onRetry,
-                    border = BorderStroke(1.dp, MonitorColors.BorderSubtle),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-                ) {
-                    Icon(
-                        Icons.Rounded.Refresh,
-                        contentDescription = "Retry",
-                        tint = MonitorColors.TextPrimary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
+        }
+        IconButton(onClick = onWifi) {
+            Icon(Icons.Rounded.Wifi, contentDescription = "Open Wi-Fi settings", tint = MonitorColors.Ink)
         }
     }
 }
 
+private fun levelColor(word: String): Color = when (word) {
+    "MODERATE" -> MonitorColors.Moderate
+    "LOUD" -> MonitorColors.Loud
+    "PAUSED", "OFFLINE", "CONNECTING" -> MonitorColors.Paused
+    else -> MonitorColors.Quiet
+}
+
+private fun scalePos(db: Double): Float = ((db - 40.0) / 60.0).toFloat().coerceIn(0f, 1f)
+
 @Composable
-private fun LiveMeterCard(
-    status: DeviceStatus?,
-    connectionState: ConnectionState,
-    orangeLimit: Int,
-    redLimit: Int
-) {
-    val effectiveLevel = when {
-        connectionState != ConnectionState.CONNECTED || status == null -> "OFFLINE"
-        status.paused -> "PAUSED"
-        else -> status.level.uppercase()
+private fun Hero(status: DeviceStatus?, connectionState: ConnectionState) {
+    val word = when {
+        status == null && connectionState == ConnectionState.OFFLINE -> "OFFLINE"
+        status == null -> "CONNECTING"
+        connectionState == ConnectionState.OFFLINE -> "OFFLINE"
+        else -> status.effectiveLevel
+    }
+    val bg by animateColorAsState(levelColor(word), tween(400), label = "levelColour")
+    val fill by animateFloatAsState(status?.db?.let(::scalePos) ?: 0f, tween(500), label = "meter")
+    val dbText = status?.db?.roundToInt()?.toString() ?: "--"
+    val stateLine = when {
+        status == null && connectionState == ConnectionState.OFFLINE -> "Not connected to the device"
+        status == null -> "Waiting for the device…"
+        connectionState == ConnectionState.OFFLINE -> "Last reading. Not connected."
+        !status.measuring && !status.paused -> "${status.state} · not listening"
+        else -> status.state
     }
 
-    val levelColor by animateColorAsState(
-        targetValue = when (effectiveLevel) {
-            "QUIET" -> MonitorColors.QuietGreen
-            "MODERATE" -> MonitorColors.ModerateAmber
-            "LOUD" -> MonitorColors.LoudRed
-            "PAUSED" -> MonitorColors.PausedSlate
-            else -> MonitorColors.TextMuted
-        },
-        animationSpec = tween(durationMillis = 300),
-        label = "levelColor"
-    )
-
-    val dbValue = status?.db
-    val minScale = 30f
-    val maxScale = 105f
-    val rawFraction = if (dbValue != null && connectionState == ConnectionState.CONNECTED) {
-        ((dbValue.toFloat() - minScale) / (maxScale - minScale)).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
-
-    val animatedFraction by animateFloatAsState(
-        targetValue = rawFraction,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "dbBarFraction"
-    )
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = MonitorColors.SurfaceCard,
-        border = BorderStroke(1.5.dp, levelColor.copy(alpha = 0.45f))
-    ) {
+    Surface(shape = CardShape, color = bg, modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            Modifier
+                .padding(20.dp)
+                .semantics(mergeDescendants = true) {
+                    liveRegion = LiveRegionMode.Polite
+                    contentDescription = "$word, about $dbText decibels. $stateLine"
+                }
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = levelColor.copy(alpha = 0.16f),
-                    border = BorderStroke(1.dp, levelColor.copy(alpha = 0.5f))
-                ) {
-                    Text(
-                        text = effectiveLevel,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = levelColor,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                    )
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = MonitorColors.SurfaceElevated,
-                    border = BorderStroke(1.dp, MonitorColors.BorderSubtle)
-                ) {
-                    Text(
-                        text = status?.state ?: if (connectionState == ConnectionState.CONNECTING) "Connecting" else "Disconnected",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MonitorColors.TextPrimary,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                val readout = when {
-                    connectionState != ConnectionState.CONNECTED || status == null -> "--.- dB"
-                    dbValue == null -> "Settling…"
-                    else -> String.format(Locale.US, "≈ %.1f dB", dbValue)
-                }
+            Text(word, style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 2.4.sp), color = Color.White)
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(dbText, style = MaterialTheme.typography.displayLarge, color = Color.White)
                 Text(
-                    text = readout,
-                    style = MaterialTheme.typography.displayLarge,
-                    color = if (connectionState == ConnectionState.CONNECTED) {
-                        MonitorColors.TextPrimary
-                    } else {
-                        MonitorColors.TextMuted
-                    }
+                    " dB",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier.padding(bottom = 14.dp)
                 )
             }
+            Text(stateLine, style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.92f))
+            Spacer(Modifier.height(16.dp))
+            Scale(fill = fill, orange = status?.orange ?: 60, red = status?.red ?: 75)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Estimated level, not a certified sound meter.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.8f)
+            )
+        }
+    }
+}
 
-            // Animated level bar with Moderate & Loud threshold markers
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                BoxWithConstraints(
-                    modifier = Modifier
+
+@Composable
+private fun Scale(fill: Float, orange: Int, red: Int) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val w = maxWidth
+        Column {
+            Box(Modifier.fillMaxWidth().height(20.dp)) {
+                Box(
+                    Modifier
+                        .align(Alignment.CenterStart)
                         .fillMaxWidth()
-                        .height(22.dp)
-                ) {
-                    val trackWidth = maxWidth
-                    val orangeFrac = ((orangeLimit - minScale) / (maxScale - minScale)).coerceIn(0f, 1f)
-                    val redFrac = ((redLimit - minScale) / (maxScale - minScale)).coerceIn(0f, 1f)
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(11.dp))
-                            .background(MonitorColors.SurfaceElevated)
-                            .border(1.dp, MonitorColors.BorderSubtle, RoundedCornerShape(11.dp))
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .fillMaxWidth(animatedFraction)
-                                .clip(RoundedCornerShape(11.dp))
-                                .background(levelColor)
-                        )
-                    }
-
-                    // Moderate threshold tick
-                    Box(
-                        modifier = Modifier
-                            .offset(x = (trackWidth * orangeFrac) - 1.5.dp)
-                            .width(3.dp)
-                            .fillMaxHeight()
-                            .background(MonitorColors.ModerateAmber)
-                    )
-
-                    // Loud threshold tick
-                    Box(
-                        modifier = Modifier
-                            .offset(x = (trackWidth * redFrac) - 1.5.dp)
-                            .width(3.dp)
-                            .fillMaxHeight()
-                            .background(MonitorColors.LoudRed)
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("30 dB", style = MaterialTheme.typography.labelMedium, color = MonitorColors.TextMuted)
-                    Text(
-                        "Mod $orangeLimit · Loud $redLimit dB",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MonitorColors.TextSecondary
-                    )
-                    Text("105 dB", style = MaterialTheme.typography.labelMedium, color = MonitorColors.TextMuted)
-                }
-            }
-
-            HorizontalDivider(color = MonitorColors.BorderSubtle.copy(alpha = 0.7f))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                TelemetryItem(label = "Mode", value = status?.preset ?: "—")
-                TelemetryItem(label = "Mic Vpp", value = status?.let { "${it.vpp} mV" } ?: "—")
-                TelemetryItem(label = "Volume", value = status?.let { "${it.volume}/30" } ?: "—")
-                TelemetryItem(
-                    label = "Cal",
-                    value = status?.let {
-                        val sign = if (it.cal >= 0) "+" else ""
-                        String.format(Locale.US, "%s%.1f", sign, it.cal)
-                    } ?: "—"
+                        .height(10.dp)
+                        .background(Color.White.copy(alpha = 0.28f), RoundedCornerShape(5.dp))
                 )
+                Box(
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .width(w * fill)
+                        .height(10.dp)
+                        .background(Color.White, RoundedCornerShape(5.dp))
+                )
+                for (limit in listOf(orange, red)) {
+                    Box(
+                        Modifier
+                            .offset(x = w * scalePos(limit.toDouble()) - 1.dp)
+                            .width(3.dp)
+                            .height(20.dp)
+                            .background(MonitorColors.Ink, RoundedCornerShape(1.dp))
+                    )
+                }
+            }
+            Row(Modifier.fillMaxWidth()) {
+                val style = MaterialTheme.typography.bodyMedium
+                val c = Color.White.copy(alpha = 0.9f)
+                Text("40", style = style, color = c)
+                Spacer(Modifier.weight(1f))
+                Text("Moderate $orange · Loud $red", style = style, color = c, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.weight(1f))
+                Text("100", style = style, color = c)
             }
         }
     }
 }
 
-@Composable
-private fun TelemetryItem(label: String, value: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MonitorColors.TextMuted
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelLarge,
-            color = MonitorColors.TextPrimary
-        )
-    }
-}
+// ---------------------------------------------------------------- notices
 
 @Composable
-private fun QuickControlBar(
-    isConnected: Boolean,
-    isPaused: Boolean,
-    isSending: Boolean,
-    onSilence: () -> Unit,
-    onTogglePause: () -> Unit,
-    onTestVoice: () -> Unit
+private fun Notices(
+    state: NoiseMonitorUiState,
+    onWifi: () -> Unit,
+    onRetry: () -> Unit,
+    onAddress: () -> Unit
 ) {
-    val enabled = isConnected && !isSending
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+    val s = state.status
+    AnimatedVisibility(state.connectionState == ConnectionState.OFFLINE) {
+        Notice(
+            title = "Can't reach the noise monitor",
+            body = "Connect this phone to the Wi-Fi called NoiseMonitor (password quiet1234). " +
+                "If the phone says \"no internet\", choose to stay connected.",
+            warn = true
         ) {
-            QuickActionButton(
-                label = "Silence / Reset",
-                icon = Icons.AutoMirrored.Rounded.VolumeOff,
-                containerColor = MonitorColors.ActionSilence,
-                enabled = enabled,
-                onClick = onSilence,
-                modifier = Modifier.weight(1f)
-            )
-            QuickActionButton(
-                label = if (isPaused) "Resume" else "Pause",
-                icon = if (isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                containerColor = if (isPaused) MonitorColors.ActionResume else MonitorColors.ActionPause,
-                enabled = enabled,
-                onClick = onTogglePause,
-                modifier = Modifier.weight(1f)
-            )
+            Button(onClick = onWifi, shape = ButtonShape, colors = inkButton()) { Text("Wi-Fi settings") }
+            OutlinedButton(onClick = onRetry, shape = ButtonShape, border = inkBorder()) { Text("Try again", color = MonitorColors.Ink) }
+            TextButton(onClick = onAddress) { Text("Change address", color = MonitorColors.Ink) }
         }
-
-        QuickActionButton(
-            label = "Test \"Yohoo, Quiet!\"",
-            icon = Icons.Rounded.Campaign,
-            containerColor = MonitorColors.ActionVoice,
-            enabled = enabled,
-            onClick = onTestVoice,
-            modifier = Modifier.fillMaxWidth()
+    }
+    if (state.connectionState != ConnectionState.CONNECTED || s == null) return
+    when (s.battery) {
+        BatteryState.CRITICAL -> Notice(
+            "Battery almost empty",
+            "Plug in the charger now. Below this level the voice and buzzer may stop working.",
+            warn = true
+        )
+        BatteryState.LOW -> Notice("Battery low", "Plug in the charger soon.", warn = false)
+        else -> Unit
+    }
+    if (s.voiceFault) {
+        Notice(
+            "The voice did not play",
+            "The buzzer still works. Check that the SD card is in and the speaker is connected, then press Test voice.",
+            warn = true
         )
     }
-}
-
-@Composable
-private fun QuickActionButton(
-    label: String,
-    icon: ImageVector,
-    containerColor: Color,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        shape = RoundedCornerShape(16.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = containerColor,
-            contentColor = Color.White,
-            disabledContainerColor = containerColor.copy(alpha = 0.30f),
-            disabledContentColor = Color.White.copy(alpha = 0.55f)
-        ),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 15.dp),
-        modifier = modifier.height(56.dp)
-    ) {
-        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+    if (!s.saved && !state.hasLocalEdits) {
+        Notice("Saving on the device…", "Wait a moment before unplugging it.", warn = false)
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ModePresetsCard(
-    selectedPresetIndex: Int,
-    enabled: Boolean,
-    onSelectPreset: (NoisePreset) -> Unit
+private fun Notice(
+    title: String,
+    body: String,
+    warn: Boolean,
+    actions: (@Composable () -> Unit)? = null
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MonitorColors.SurfaceCard,
-        border = BorderStroke(1.dp, MonitorColors.BorderSubtle)
+        shape = CardShape,
+        color = if (warn) MonitorColors.WarnBg else MonitorColors.NoteBg,
+        border = BorderStroke(1.dp, if (warn) MonitorColors.Loud else MonitorColors.Moderate),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = "Mode Presets",
-                style = MaterialTheme.typography.titleMedium,
-                color = MonitorColors.TextPrimary
-            )
-
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                NoisePreset.entries.forEach { preset ->
-                    val selected = selectedPresetIndex == preset.index
-                    FilterChip(
-                        selected = selected,
-                        enabled = enabled,
-                        onClick = { onSelectPreset(preset) },
-                        label = {
-                            Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                                Text(
-                                    text = preset.label,
-                                    style = MaterialTheme.typography.labelLarge
-                                )
-                                Text(
-                                    text = preset.thresholdSubtitle,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (selected) {
-                                        Color(0xFFBAE6FD)
-                                    } else {
-                                        MonitorColors.TextSecondary
-                                    }
-                                )
-                            }
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = MonitorColors.SurfaceElevated,
-                            labelColor = MonitorColors.TextPrimary,
-                            selectedContainerColor = Color(0xFF0C4A6E),
-                            selectedLabelColor = Color.White,
-                            disabledContainerColor = MonitorColors.SurfaceElevated.copy(alpha = 0.5f),
-                            disabledLabelColor = MonitorColors.TextMuted
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = enabled,
-                            selected = selected,
-                            borderColor = MonitorColors.BorderSubtle,
-                            selectedBorderColor = MonitorColors.AccentSky,
-                            borderWidth = 1.dp,
-                            selectedBorderWidth = 1.5.dp
-                        )
-                    )
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val ink = if (warn) MonitorColors.WarnInk else MonitorColors.NoteInk
+            Text(title, style = MaterialTheme.typography.titleMedium, color = ink)
+            Text(body, style = MaterialTheme.typography.bodyLarge, color = ink)
+            if (actions != null) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    actions()
                 }
             }
         }
     }
 }
 
+// ---------------------------------------------------------------- actions + modes
+
 @Composable
-private fun SettingsCard(
-    state: NoiseMonitorUiState,
-    onOrangeChange: (Int) -> Unit,
-    onRedChange: (Int) -> Unit,
-    onVolumeChange: (Int) -> Unit,
-    onCalChange: (Double) -> Unit,
-    onCalStep: (Double) -> Unit,
-    onApplyAndSave: () -> Unit,
-    onDiscard: () -> Unit
+private fun inkButton() = ButtonDefaults.buttonColors(
+    containerColor = MonitorColors.Ink,
+    contentColor = Color.White,
+    disabledContainerColor = MonitorColors.Line,
+    disabledContentColor = MonitorColors.Soft
+)
+
+private fun inkBorder(enabled: Boolean = true) =
+    BorderStroke(2.dp, if (enabled) MonitorColors.Ink else MonitorColors.Line)
+
+@Composable
+private fun ActionRow(
+    enabled: Boolean,
+    paused: Boolean,
+    onSilence: () -> Unit,
+    onPause: () -> Unit,
+    onTest: () -> Unit
 ) {
-    val isConnected = state.connectionState == ConnectionState.CONNECTED
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MonitorColors.SurfaceCard,
-        border = BorderStroke(
-            width = if (state.hasUnsavedChanges) 1.5.dp else 1.dp,
-            color = if (state.hasUnsavedChanges) {
-                MonitorColors.ModerateAmber.copy(alpha = 0.65f)
-            } else {
-                MonitorColors.BorderSubtle
-            }
+    Section {
+        Button(
+            onClick = onSilence,
+            enabled = enabled,
+            shape = ButtonShape,
+            colors = inkButton(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)
+        ) { Text("Silence alarm", style = MaterialTheme.typography.titleMedium) }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+                onClick = onPause,
+                enabled = enabled,
+                shape = ButtonShape,
+                border = inkBorder(enabled),
+                colors = if (paused) ButtonDefaults.outlinedButtonColors(containerColor = MonitorColors.NoteBg) else ButtonDefaults.outlinedButtonColors(),
+                modifier = Modifier.weight(1f).heightIn(min = 54.dp)
+            ) { Text(if (paused) "Resume" else "Pause", color = MonitorColors.Ink, style = MaterialTheme.typography.labelLarge) }
+            OutlinedButton(
+                onClick = onTest,
+                enabled = enabled,
+                shape = ButtonShape,
+                border = inkBorder(enabled),
+                modifier = Modifier.weight(1f).heightIn(min = 54.dp)
+            ) { Text("Test voice", color = MonitorColors.Ink, style = MaterialTheme.typography.labelLarge) }
+        }
+        Hint(
+            if (paused) "Paused: lights and alarms are off until you press Resume."
+            else "The device stops listening while the voice or buzzer plays, so it does not hear itself."
         )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Tune,
-                        contentDescription = null,
-                        tint = MonitorColors.AccentSky,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(
-                        text = "Thresholds & Audio",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MonitorColors.TextPrimary
-                    )
-                }
+    }
+}
 
-                if (state.hasUnsavedChanges) {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = MonitorColors.ModerateAmber.copy(alpha = 0.18f),
-                        border = BorderStroke(1.dp, MonitorColors.ModerateAmber.copy(alpha = 0.6f))
-                    ) {
-                        Text(
-                            text = "Unsaved changes",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MonitorColors.ModerateAmber,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
-                    }
-                } else if (state.status?.saved == true && isConnected) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.CheckCircle,
-                            contentDescription = null,
-                            tint = MonitorColors.QuietGreen,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "Saved",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MonitorColors.QuietGreen
-                        )
-                    }
-                }
-            }
-
-            // Moderate Limit (40..95 dB)
-            LabeledSliderRow(
-                title = "Moderate Limit",
-                valueText = "${state.draftOrange} dB",
-                accentColor = MonitorColors.ModerateAmber,
-                value = state.draftOrange.toFloat(),
-                valueRange = NoiseMonitorViewModel.MIN_ORANGE.toFloat()..NoiseMonitorViewModel.MAX_ORANGE.toFloat(),
-                steps = (NoiseMonitorViewModel.MAX_ORANGE - NoiseMonitorViewModel.MIN_ORANGE) - 1,
-                onValueChange = { onOrangeChange(it.roundToInt()) }
-            )
-
-            // Loud Limit (45..100 dB, >= orange + 5)
-            LabeledSliderRow(
-                title = "Loud Limit",
-                subtitle = "Min ${state.draftOrange + NoiseMonitorViewModel.MIN_GAP} dB (Moderate + 5 dB)",
-                valueText = "${state.draftRed} dB",
-                accentColor = MonitorColors.LoudRed,
-                value = state.draftRed.toFloat(),
-                valueRange = NoiseMonitorViewModel.MIN_RED.toFloat()..NoiseMonitorViewModel.MAX_RED.toFloat(),
-                steps = (NoiseMonitorViewModel.MAX_RED - NoiseMonitorViewModel.MIN_RED) - 1,
-                onValueChange = { onRedChange(it.roundToInt()) }
-            )
-
-            HorizontalDivider(color = MonitorColors.BorderSubtle.copy(alpha = 0.6f))
-
-            // Voice Volume (0..30)
-            LabeledSliderRow(
-                title = "Voice Volume",
-                valueText = "${state.draftVolume} / 30",
-                accentColor = MonitorColors.AccentSky,
-                leadingIcon = Icons.AutoMirrored.Rounded.VolumeUp,
-                value = state.draftVolume.toFloat(),
-                valueRange = NoiseMonitorViewModel.MIN_VOLUME.toFloat()..NoiseMonitorViewModel.MAX_VOLUME.toFloat(),
-                steps = NoiseMonitorViewModel.MAX_VOLUME - 1,
-                onValueChange = { onVolumeChange(it.roundToInt()) }
-            )
-
-            HorizontalDivider(color = MonitorColors.BorderSubtle.copy(alpha = 0.6f))
-
-            // Calibration Offset (-40.0..+80.0 dB, 0.5 step)
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
-                        Text(
-                            text = "Calibration Offset",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MonitorColors.TextPrimary
-                        )
-                        Text(
-                            text = "-40.0 to +80.0 dB (0.5 dB step)",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MonitorColors.TextSecondary
-                        )
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        FilledTonalIconButton(
-                            onClick = { onCalStep(-0.5) },
-                            enabled = state.draftCal > NoiseMonitorViewModel.MIN_CAL,
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MonitorColors.SurfaceElevated,
-                                contentColor = MonitorColors.TextPrimary
-                            ),
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Icon(Icons.Rounded.Remove, contentDescription = "Decrease calibration 0.5 dB", modifier = Modifier.size(18.dp))
-                        }
-
-                        val sign = if (state.draftCal >= 0) "+" else ""
-                        Text(
-                            text = String.format(Locale.US, "%s%.1f dB", sign, state.draftCal),
-                            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                            color = MonitorColors.AccentSky
-                        )
-
-                        FilledTonalIconButton(
-                            onClick = { onCalStep(0.5) },
-                            enabled = state.draftCal < NoiseMonitorViewModel.MAX_CAL,
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MonitorColors.SurfaceElevated,
-                                contentColor = MonitorColors.TextPrimary
-                            ),
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Icon(Icons.Rounded.Add, contentDescription = "Increase calibration 0.5 dB", modifier = Modifier.size(18.dp))
-                        }
-                    }
-                }
-
-                Slider(
-                    value = state.draftCal.toFloat(),
-                    onValueChange = { onCalChange(it.toDouble()) },
-                    valueRange = NoiseMonitorViewModel.MIN_CAL.toFloat()..NoiseMonitorViewModel.MAX_CAL.toFloat(),
-                    colors = SliderDefaults.colors(
-                        thumbColor = MonitorColors.AccentSky,
-                        activeTrackColor = MonitorColors.AccentSky,
-                        inactiveTrackColor = MonitorColors.SurfaceElevated
-                    )
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (state.hasLocalEdits) {
-                    OutlinedButton(
-                        onClick = onDiscard,
-                        enabled = !state.isSendingAction,
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, MonitorColors.BorderSubtle),
-                        modifier = Modifier.height(52.dp)
-                    ) {
-                        Text("Reset", color = MonitorColors.TextSecondary)
-                    }
-                }
-
-                Button(
-                    onClick = onApplyAndSave,
-                    enabled = isConnected && !state.isSendingAction,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (state.hasUnsavedChanges) {
-                            MonitorColors.ModerateAmber
-                        } else {
-                            MonitorColors.AccentSky
-                        },
-                        contentColor = Color(0xFF09121F),
-                        disabledContainerColor = MonitorColors.SurfaceElevated,
-                        disabledContentColor = MonitorColors.TextMuted
-                    ),
+@Composable
+private fun ModeCard(selected: Int, enabled: Boolean, onSelect: (NoisePreset) -> Unit) {
+    Section(title = "Mode") {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+            NoisePreset.entries.forEach { preset ->
+                val on = preset.index == selected
+                Surface(
+                    shape = ButtonShape,
+                    color = if (on) MonitorColors.Ink else MonitorColors.Card,
+                    border = BorderStroke(2.dp, if (enabled || on) MonitorColors.Ink else MonitorColors.Line),
                     modifier = Modifier
                         .weight(1f)
-                        .height(52.dp)
+                        .fillMaxHeight()
+                        .heightIn(min = 64.dp)
+                        .clickable(enabled = enabled, onClickLabel = "Use ${preset.label} mode") { onSelect(preset) }
                 ) {
-                    if (state.isSendingAction) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.5.dp,
-                            color = Color(0xFF09121F)
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text("Saving…", fontWeight = FontWeight.Bold)
-                    } else {
-                        Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)
+                    ) {
+                        val ink = if (on) Color.White else MonitorColors.Ink
+                        Text(preset.label, style = MaterialTheme.typography.labelLarge, color = ink, textAlign = TextAlign.Center)
                         Text(
-                            text = if (state.hasUnsavedChanges) "Apply & Save Changes" else "Apply & Save",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
+                            if (preset == NoisePreset.CUSTOM) "your own" else "${preset.orange} / ${preset.red}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (on) Color.White.copy(alpha = 0.8f) else MonitorColors.Soft
                         )
                     }
                 }
+            }
+        }
+        Hint("Numbers are the moderate / loud limits in dB.")
+    }
+}
+
+// ---------------------------------------------------------------- limits
+
+@Composable
+private fun LimitsCard(
+    state: NoiseMonitorUiState,
+    enabled: Boolean,
+    onOrange: (Int) -> Unit,
+    onRed: (Int) -> Unit,
+    onVolume: (Int) -> Unit,
+    onCalStep: (Double) -> Unit,
+    onCal: (Double) -> Unit,
+    onSave: () -> Unit,
+    onUndo: () -> Unit
+) {
+    var showCal by rememberSaveable { mutableStateOf(false) }
+    Section(title = "Limits and voice") {
+        LabeledSlider(
+            label = "Moderate limit", value = "${state.draftOrange} dB",
+            current = state.draftOrange, range = NoiseMonitorViewModel.MIN_ORANGE..NoiseMonitorViewModel.MAX_ORANGE,
+            color = MonitorColors.Moderate, enabled = enabled, onChange = onOrange
+        )
+        LabeledSlider(
+            label = "Loud limit", value = "${state.draftRed} dB",
+            current = state.draftRed, range = NoiseMonitorViewModel.MIN_RED..NoiseMonitorViewModel.MAX_RED,
+            color = MonitorColors.Loud, enabled = enabled, onChange = onRed
+        )
+        Hint("The voice plays after 2 seconds above the loud limit. The loud limit stays at least 5 dB above the moderate limit.")
+        LabeledSlider(
+            label = "Voice volume", value = if (state.draftVolume == 0) "Off" else "${state.draftVolume}",
+            current = state.draftVolume, range = NoiseMonitorViewModel.MIN_VOLUME..NoiseMonitorViewModel.MAX_VOLUME,
+            color = MonitorColors.Ink, enabled = enabled, onChange = onVolume
+        )
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { showCal = !showCal }
+                .padding(vertical = 6.dp)
+        ) {
+            Text("Calibration", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(String.format(Locale.US, "%+.1f dB", state.draftCal), style = MaterialTheme.typography.labelLarge, color = MonitorColors.Soft)
+            Icon(
+                if (showCal) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                contentDescription = if (showCal) "Hide calibration" else "Show calibration"
+            )
+        }
+        AnimatedVisibility(showCal) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(-1.0, -0.5, 0.5, 1.0).forEach { step ->
+                        OutlinedButton(
+                            onClick = { onCalStep(step) },
+                            enabled = enabled,
+                            shape = ButtonShape,
+                            border = inkBorder(enabled),
+                            modifier = Modifier.weight(1f)
+                        ) { Text(String.format(Locale.US, "%+.1f", step), color = MonitorColors.Ink) }
+                    }
+                }
+                Slider(
+                    value = state.draftCal.toFloat(),
+                    onValueChange = { onCal(it.toDouble()) },
+                    valueRange = NoiseMonitorViewModel.MIN_CAL.toFloat()..NoiseMonitorViewModel.MAX_CAL.toFloat(),
+                    enabled = enabled,
+                    colors = sliderColors(MonitorColors.Ink)
+                )
+                Hint(
+                    "Hold a sound meter next to the device with a steady sound. " +
+                        "New offset = offset + (meter reading − device reading). Mic reading now: ${state.status?.vpp ?: "--"}."
+                )
+            }
+        }
+
+        AnimatedVisibility(state.hasLocalEdits) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = onSave,
+                    enabled = enabled && !state.isSendingAction,
+                    shape = ButtonShape,
+                    colors = inkButton(),
+                    modifier = Modifier.weight(1f).heightIn(min = 54.dp)
+                ) { Text("Save", style = MaterialTheme.typography.titleMedium) }
+                OutlinedButton(
+                    onClick = onUndo,
+                    shape = ButtonShape,
+                    border = inkBorder(),
+                    modifier = Modifier.weight(1f).heightIn(min = 54.dp)
+                ) { Text("Undo changes", color = MonitorColors.Ink) }
             }
         }
     }
 }
 
 @Composable
-private fun LabeledSliderRow(
-    title: String,
-    valueText: String,
-    accentColor: Color,
-    value: Float,
-    valueRange: ClosedFloatingPointRange<Float>,
-    steps: Int,
-    onValueChange: (Float) -> Unit,
-    subtitle: String? = null,
-    leadingIcon: ImageVector? = null
+private fun sliderColors(color: Color) = SliderDefaults.colors(
+    thumbColor = color,
+    activeTrackColor = color,
+    inactiveTrackColor = MonitorColors.Line,
+    activeTickColor = Color.Transparent,
+    inactiveTickColor = Color.Transparent,
+    disabledActiveTickColor = Color.Transparent,
+    disabledInactiveTickColor = Color.Transparent
+)
+
+@Composable
+private fun LabeledSlider(
+    label: String,
+    value: String,
+    current: Int,
+    range: IntRange,
+    color: Color,
+    enabled: Boolean,
+    onChange: (Int) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                if (leadingIcon != null) {
-                    Icon(
-                        imageVector = leadingIcon,
-                        contentDescription = null,
-                        tint = accentColor,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                Column {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MonitorColors.TextPrimary
-                    )
-                    if (subtitle != null) {
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MonitorColors.TextSecondary
-                        )
-                    }
-                }
-            }
-
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = accentColor.copy(alpha = 0.16f)
-            ) {
-                Text(
-                    text = valueText,
-                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                    color = accentColor,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                )
-            }
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(value, style = MaterialTheme.typography.titleMedium, color = color)
         }
-
         Slider(
-            value = value,
-            onValueChange = onValueChange,
-            valueRange = valueRange,
-            steps = steps,
-            colors = SliderDefaults.colors(
-                thumbColor = accentColor,
-                activeTrackColor = accentColor,
-                inactiveTrackColor = MonitorColors.SurfaceElevated,
-                activeTickColor = Color.Transparent,
-                inactiveTickColor = Color.Transparent
-            )
+            value = current.toFloat(),
+            onValueChange = { onChange(it.roundToInt()) },
+            valueRange = range.first.toFloat()..range.last.toFloat(),
+            steps = (range.last - range.first - 1).coerceAtLeast(0),
+            enabled = enabled,
+            colors = sliderColors(color),
+            modifier = Modifier.semantics { contentDescription = "$label, $value" }
         )
     }
 }
 
-@Composable
-private fun DeviceConnectionDialog(
-    currentUrl: String,
-    onDismiss: () -> Unit,
-    onSaveUrl: (String) -> Unit,
-    onOpenWifiSettings: () -> Unit
-) {
-    var urlText by remember(currentUrl) { mutableStateOf(currentUrl) }
+// ---------------------------------------------------------------- battery + session
 
+private fun duration(seconds: Long): String {
+    val m = seconds / 60
+    return if (m < 60) "${m}m" else "${m / 60}h ${m % 60}m"
+}
+
+@Composable
+private fun SessionCard(status: DeviceStatus?, enabled: Boolean, onReset: () -> Unit) {
+    Section(title = "Battery and this session") {
+        if (status != null && status.firmware == null) {
+            Hint("Update the device to firmware 2.0 to see the battery and the session counts here.")
+            return@Section
+        }
+        val stats: SessionStats? = status?.stats
+        val (batteryBig, batterySmall) = when {
+            status == null -> "--" to "Battery"
+            status.batteryPct == null -> "USB" to "No battery reading"
+            else -> "${status.batteryPct}%" to buildString {
+                append(String.format(Locale.US, "Battery · %.2f V", status.batteryV ?: 0.0))
+                if (status.battery == BatteryState.FULL) append(" · full or charging")
+            }
+        }
+        val batteryColor = when (status?.battery) {
+            BatteryState.CRITICAL -> MonitorColors.Loud
+            BatteryState.LOW -> MonitorColors.Moderate
+            else -> MonitorColors.Ink
+        }
+        StatRow(
+            Stat(batteryBig, batterySmall, batteryColor),
+            Stat(stats?.peakDb?.let { "${it.roundToInt()} dB" } ?: "--", "Loudest reading")
+        )
+        StatRow(
+            Stat("${stats?.voiceWarnings ?: 0}", "Voice warnings"),
+            Stat("${stats?.buzzerAlerts ?: 0}", "Buzzer alarms")
+        )
+        StatRow(
+            Stat(duration(stats?.loudS ?: 0), "Time loud", MonitorColors.Loud),
+            Stat(duration(stats?.moderateS ?: 0), "Time moderate", MonitorColors.Moderate)
+        )
+        if (stats != null) {
+            Hint("Counting for ${duration(stats.countingS)}. Silenced ${stats.silenced} ${if (stats.silenced == 1) "time" else "times"}. Counts clear when the device restarts.")
+        }
+        OutlinedButton(
+            onClick = onReset,
+            enabled = enabled && stats != null,
+            shape = ButtonShape,
+            border = inkBorder(enabled && stats != null),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
+        ) { Text("Reset counts", color = MonitorColors.Ink) }
+    }
+}
+
+private data class Stat(val big: String, val small: String, val color: Color = MonitorColors.Ink)
+
+@Composable
+private fun StatRow(a: Stat, b: Stat) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        for (s in listOf(a, b)) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .background(MonitorColors.Paper, RoundedCornerShape(12.dp))
+                    .padding(12.dp)
+                    .semantics(mergeDescendants = true) {}
+            ) {
+                Text(s.big, style = MaterialTheme.typography.headlineSmall, color = s.color)
+                Text(s.small, style = MaterialTheme.typography.bodyMedium, color = MonitorColors.Soft)
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- shared bits
+
+@Composable
+private fun Section(title: String? = null, content: @Composable () -> Unit) {
+    Surface(
+        shape = CardShape,
+        color = MonitorColors.Card,
+        border = BorderStroke(1.dp, MonitorColors.Line),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (title != null) {
+                Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            }
+            content()
+        }
+    }
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MonitorColors.Soft)
+}
+
+@Composable
+private fun AddressDialog(current: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var text by remember { mutableStateOf(current.removePrefix("http://")) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MonitorColors.SurfaceCard,
-        title = {
-            Text(
-                text = "Device Connection",
-                color = MonitorColors.TextPrimary,
-                style = MaterialTheme.typography.titleLarge
-            )
-        },
+        containerColor = MonitorColors.Card,
+        title = { Text("Device address") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Connect your phone to the ESP32 Wi-Fi hotspot:\nSSID: NoiseMonitor  ·  Pass: quiet1234",
+                    "Leave this at 192.168.4.1 unless the device was set up on another network.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MonitorColors.TextSecondary
+                    color = MonitorColors.Soft
                 )
-
                 OutlinedTextField(
-                    value = urlText,
-                    onValueChange = { urlText = it },
-                    label = { Text("Device Base URL / IP") },
-                    placeholder = { Text(NoiseMonitorApi.DEFAULT_BASE_URL) },
+                    value = text,
+                    onValueChange = { text = it },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    modifier = Modifier.fillMaxWidth()
+                    label = { Text("Address") }
                 )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    TextButton(onClick = { urlText = NoiseMonitorApi.DEFAULT_BASE_URL }) {
-                        Text("Reset to 192.168.4.1")
-                    }
-                    TextButton(onClick = onOpenWifiSettings) {
-                        Icon(Icons.Rounded.Wifi, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Wi-Fi Settings")
-                    }
-                }
             }
         },
         confirmButton = {
-            Button(
-                onClick = { onSaveUrl(urlText) },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MonitorColors.AccentSky,
-                    contentColor = Color(0xFF09121F)
-                )
-            ) {
-                Text("Save & Connect", fontWeight = FontWeight.Bold)
-            }
+            Button(onClick = { onSave(text) }, colors = inkButton(), shape = ButtonShape) { Text("Connect") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = MonitorColors.TextSecondary)
+            TextButton(onClick = { onSave(NoiseMonitorApi.DEFAULT_BASE_URL) }) {
+                Text("Reset to default", color = MonitorColors.Ink)
             }
         }
     )

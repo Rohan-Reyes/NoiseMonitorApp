@@ -17,11 +17,40 @@ data class DeviceStatus(
     val measuring: Boolean,
     val paused: Boolean,
     val voiceFault: Boolean,
-    val saved: Boolean
+    val saved: Boolean,
+    // Firmware 2.0+ fields. Older firmware leaves them at these defaults.
+    val firmware: String? = null,
+    val uptimeS: Long = 0,
+    val battery: BatteryState = BatteryState.NONE,
+    val batteryV: Double? = null,
+    val batteryPct: Int? = null,
+    val loadMa: Int? = null,
+    val stats: SessionStats? = null
 ) {
     val effectiveLevel: String
         get() = if (paused) "PAUSED" else level.uppercase()
 }
+
+enum class BatteryState(val wire: String) {
+    NONE("none"), OK("ok"), FULL("full"), LOW("low"), CRITICAL("critical");
+
+    companion object {
+        fun fromWire(value: String?): BatteryState =
+            entries.firstOrNull { it.wire == value } ?: NONE
+    }
+}
+
+/** Counts since the device started or since the last reset. */
+data class SessionStats(
+    val voiceWarnings: Int,
+    val buzzerAlerts: Int,
+    val silenced: Int,
+    val quietS: Long,
+    val moderateS: Long,
+    val loudS: Long,
+    val peakDb: Double?,
+    val countingS: Long
+)
 
 enum class NoisePreset(
     val index: Int,

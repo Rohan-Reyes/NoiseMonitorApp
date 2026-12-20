@@ -60,4 +60,41 @@ class NoiseMonitorApiTest {
         assertEquals("http://192.168.1.42", NoiseMonitorApi.normalizeBaseUrl("  http://192.168.1.42///  "))
         assertEquals("http://192.168.4.1", NoiseMonitorApi.normalizeBaseUrl("   "))
     }
+
+    @Test
+    fun parseStatusJson_readsFirmware2BatteryAndSessionFields() {
+        // Exact field order and format of firmware 2.0.0 statusJson().
+        val raw = """{"fw":"2.0.0","uptime":3725,"db":63.4,"level":"MODERATE","state":"Monitoring","preset":"Custom","presetIndex":3,"orange":60,"red":75,"volume":22,"cal":10.0,"vpp":120,"measuring":true,"paused":false,"voiceFault":false,"saved":true,"battery":"low","batteryV":7.15,"batteryPct":15,"loadMa":182,"voiceCount":4,"buzzerCount":1,"silencedCount":2,"quietS":3000,"moderateS":500,"loudS":125,"peakDb":88.2,"statsS":3720}"""
+        val status = NoiseMonitorApi.parseStatusJson(raw)
+        assertEquals("2.0.0", status.firmware)
+        assertEquals(3725L, status.uptimeS)
+        assertEquals(BatteryState.LOW, status.battery)
+        assertEquals(7.15, status.batteryV!!, 0.001)
+        assertEquals(15, status.batteryPct)
+        assertEquals(182, status.loadMa)
+        val stats = status.stats!!
+        assertEquals(4, stats.voiceWarnings)
+        assertEquals(1, stats.buzzerAlerts)
+        assertEquals(2, stats.silenced)
+        assertEquals(125L, stats.loudS)
+        assertEquals(88.2, stats.peakDb!!, 0.001)
+        assertEquals(3720L, stats.countingS)
+    }
+
+    @Test
+    fun parseStatusJson_toleratesFirmware1AndNoBattery() {
+        val v1 = NoiseMonitorApi.parseStatusJson(
+            """{"db":null,"level":"QUIET","state":"Settling","preset":"Custom","presetIndex":3,"orange":60,"red":75,"volume":22,"cal":10.0,"vpp":0,"measuring":false,"paused":false,"voiceFault":false,"saved":true}"""
+        )
+        assertNull(v1.firmware)
+        assertNull(v1.stats)
+        assertEquals(BatteryState.NONE, v1.battery)
+
+        val usb = NoiseMonitorApi.parseStatusJson(
+            """{"fw":"2.0.0","uptime":5,"db":null,"level":"QUIET","state":"Settling","preset":"Custom","presetIndex":3,"orange":60,"red":75,"volume":22,"cal":10.0,"vpp":0,"measuring":false,"paused":false,"voiceFault":false,"saved":true,"battery":"none","batteryV":null,"batteryPct":null,"loadMa":null,"voiceCount":0,"buzzerCount":0,"silencedCount":0,"quietS":0,"moderateS":0,"loudS":0,"peakDb":null,"statsS":5}"""
+        )
+        assertEquals(BatteryState.NONE, usb.battery)
+        assertNull(usb.batteryPct)
+        assertNull(usb.stats!!.peakDb)
+    }
 }

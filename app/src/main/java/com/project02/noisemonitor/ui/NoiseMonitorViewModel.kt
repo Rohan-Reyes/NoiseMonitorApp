@@ -29,11 +29,11 @@ data class NoiseMonitorUiState(
     val baseUrl: String = NoiseMonitorApi.DEFAULT_BASE_URL,
     val connectionState: ConnectionState = ConnectionState.CONNECTING,
     val status: DeviceStatus? = null,
-    val draftOrange: Int = 55,
-    val draftRed: Int = 70,
+    val draftOrange: Int = 60,
+    val draftRed: Int = 75,
     val draftVolume: Int = 22,
-    val draftCal: Double = 0.0,
-    val draftPresetIndex: Int = 0,
+    val draftCal: Double = 10.0,
+    val draftPresetIndex: Int = 3,
     val isEditingSettings: Boolean = false,
     val isSendingAction: Boolean = false,
     val errorMessage: String? = null,
@@ -131,7 +131,7 @@ class NoiseMonitorViewModel(
     fun silence() {
         sendQuickAction(
             params = mapOf("silence" to "1"),
-            successMessage = "Alarm silenced & cooldown started"
+            successMessage = "Alarm silenced. It can warn again in 10 seconds."
         )
     }
 
@@ -140,14 +140,21 @@ class NoiseMonitorViewModel(
         val nextPaused = !currentlyPaused
         sendQuickAction(
             params = mapOf("paused" to if (nextPaused) "1" else "0"),
-            successMessage = if (nextPaused) "Monitoring paused" else "Monitoring resumed"
+            successMessage = if (nextPaused) "Paused. Lights and alarms are off." else "Listening again"
         )
     }
 
     fun testVoice() {
         sendQuickAction(
             params = mapOf("testVoice" to "1"),
-            successMessage = "Playing \"Yohoo, Quiet!\" test"
+            successMessage = "Playing \"Yohoo, Quiet!\""
+        )
+    }
+
+    fun resetStats() {
+        sendQuickAction(
+            params = mapOf("resetStats" to "1"),
+            successMessage = "Counts reset"
         )
     }
 
@@ -175,7 +182,7 @@ class NoiseMonitorViewModel(
 
         sendQuickAction(
             params = mapOf("preset" to preset.index.toString()),
-            successMessage = "Mode set to ${preset.label} ($orange/$red dB)",
+            successMessage = "${preset.label} mode on ($orange / $red dB)",
             forceSyncDrafts = true
         )
     }
@@ -263,7 +270,7 @@ class NoiseMonitorViewModel(
 
         sendQuickAction(
             params = params,
-            successMessage = "Settings applied & saved to device",
+            successMessage = "Saved on the device",
             forceSyncDrafts = true
         )
     }
@@ -293,7 +300,7 @@ class NoiseMonitorViewModel(
                     _uiState.update {
                         it.copy(
                             isSendingAction = false,
-                            snackbarMessage = err.message ?: "Command failed — check device connection"
+                            snackbarMessage = err.message ?: "Not sent. Check the Wi-Fi connection to the device."
                         )
                     }
                 }

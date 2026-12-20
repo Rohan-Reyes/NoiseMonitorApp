@@ -151,4 +151,15 @@ class NoiseMonitorViewModelTest {
         assertEquals("25", posted["volume"])
         assertEquals("12.5", posted["cal"])
     }
+
+    @Test
+    fun resetStatsPostsResetField() = runTest {
+        val client = FakeClient(sampleStatus())
+        val vm = NoiseMonitorViewModel(client = client, autoStartPolling = false)
+        vm.pollOnce()
+        vm.resetStats()
+        advanceUntilIdle()
+        assertEquals(mapOf("resetStats" to "1"), client.postedParams.last())
+        assertEquals("Counts reset", vm.uiState.value.snackbarMessage)
+    }
 }

@@ -109,21 +109,38 @@ class NoiseMonitorApi(
          */
         fun parseStatusJson(raw: String): DeviceStatus {
             val map = parseFlatJsonObject(raw)
+            fun num(key: String) = map[key] as? Double
             return DeviceStatus(
-                db = map["db"] as? Double,
+                db = num("db"),
                 level = (map["level"] as? String) ?: "QUIET",
                 state = (map["state"] as? String) ?: "Monitoring",
-                preset = (map["preset"] as? String) ?: "Lecture",
-                presetIndex = (map["presetIndex"] as? Double)?.toInt() ?: 0,
-                orange = (map["orange"] as? Double)?.toInt() ?: 55,
-                red = (map["red"] as? Double)?.toInt() ?: 70,
-                volume = (map["volume"] as? Double)?.toInt() ?: 22,
-                cal = (map["cal"] as? Double) ?: 0.0,
-                vpp = (map["vpp"] as? Double)?.toInt() ?: 0,
+                preset = (map["preset"] as? String) ?: "Custom",
+                presetIndex = num("presetIndex")?.toInt() ?: 3,
+                orange = num("orange")?.toInt() ?: 60,
+                red = num("red")?.toInt() ?: 75,
+                volume = num("volume")?.toInt() ?: 22,
+                cal = num("cal") ?: 10.0,
+                vpp = num("vpp")?.toInt() ?: 0,
                 measuring = (map["measuring"] as? Boolean) ?: true,
                 paused = (map["paused"] as? Boolean) ?: false,
                 voiceFault = (map["voiceFault"] as? Boolean) ?: false,
-                saved = (map["saved"] as? Boolean) ?: true
+                saved = (map["saved"] as? Boolean) ?: true,
+                firmware = map["fw"] as? String,
+                uptimeS = num("uptime")?.toLong() ?: 0,
+                battery = BatteryState.fromWire(map["battery"] as? String),
+                batteryV = num("batteryV"),
+                batteryPct = num("batteryPct")?.toInt(),
+                loadMa = num("loadMa")?.toInt(),
+                stats = if (map.containsKey("voiceCount")) SessionStats(
+                    voiceWarnings = num("voiceCount")?.toInt() ?: 0,
+                    buzzerAlerts = num("buzzerCount")?.toInt() ?: 0,
+                    silenced = num("silencedCount")?.toInt() ?: 0,
+                    quietS = num("quietS")?.toLong() ?: 0,
+                    moderateS = num("moderateS")?.toLong() ?: 0,
+                    loudS = num("loudS")?.toLong() ?: 0,
+                    peakDb = num("peakDb"),
+                    countingS = num("statsS")?.toLong() ?: 0
+                ) else null
             )
         }
 
